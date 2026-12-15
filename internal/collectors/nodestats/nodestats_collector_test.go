@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/logstash_client"
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/responses"
@@ -196,4 +197,44 @@ func TestCollectsErrors(t *testing.T) {
 		t.Parallel()
 		testCollectorForClients([]logstash_client.Client{&errorMockClient{}, &errorMockClient{}})
 	})
+}
+
+func TestEventCountersAreCounters(t *testing.T) {
+	t.Parallel()
+
+	collector := NewNodestatsCollector([]logstash_client.Client{&mockClient{}})
+	ch := make(chan prometheus.Metric)
+	go func() {
+		if err := collector.Collect(context.Background(), ch); err != nil {
+			t.Errorf("expected no error, got %v", err)
+		}
+		close(ch)
+	}()
+
+	// Logstash reports these totals since the start of the process, so they
+	// only go up until Logstash restarts
+	counters := map[string]bool{"logstash_stats_events_in": false, "logstash_stats_events_filtered": false, "logstash_stats_events_out": false}
+	for metric := range ch {
+		name, err := prometheus_helper.ExtractFqName(metric.Desc().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, isCounter := counters[name]; !isCounter {
+			continue
+		}
+		counters[name] = true
+
+		var written dto.Metric
+		if err := metric.Write(&written); err != nil {
+			t.Fatal(err)
+		}
+		if written.GetCounter() == nil {
+			t.Errorf("expected %s to be a counter", name)
+		}
+	}
+	for name, found := range counters {
+		if !found {
+			t.Errorf("expected %s to be collected", name)
+		}
+	}
 }

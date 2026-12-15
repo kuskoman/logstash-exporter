@@ -419,17 +419,17 @@ Table of exported metrics:
 | ----------- | ----------- | ----------- |
 | logstash_exporter_build_info | gauge | A metric with a constant '1' value labeled by version, revision, branch, goversion from which logstash_exporter was built, and the goos and goarch for the build. |
 | logstash_exporter_scrape_duration_seconds | summary | logstash_exporter: Duration of a scrape job. |
-| logstash_info_build | counter | A metric with a constant '1' value labeled by build date, sha, and snapshot of the logstash instance. |
-| logstash_info_node | counter | A metric with a constant '1' value labeled by node name, version, host, http_address, and id of the logstash instance. |
+| logstash_info_build | gauge | A metric with a constant '1' value labeled by build date, sha, and snapshot of the logstash instance. |
+| logstash_info_node | gauge | A metric with a constant '1' value labeled by node name, version, host, http_address, and id of the logstash instance. |
 | logstash_info_pipeline_batch_delay | gauge | Amount of time to wait for events to fill the batch before sending to the filter and output stages. |
 | logstash_info_pipeline_batch_size | gauge | Number of events to retrieve from the input queue before sending to the filter and output stages. |
 | logstash_info_pipeline_workers | gauge | Number of worker threads that will process pipeline events. |
-| logstash_info_status | counter | A metric with a constant '1' value labeled by status. |
+| logstash_info_status | gauge | A metric with a constant '1' value labeled by status. |
 | logstash_info_up | gauge | A metric that returns 1 if the node is up, 0 otherwise. |
 | logstash_stats_events_duration_millis | gauge | Duration of events processing in milliseconds. |
-| logstash_stats_events_filtered | gauge | Number of events filtered out. |
-| logstash_stats_events_in | gauge | Number of events received. |
-| logstash_stats_events_out | gauge | Number of events out. |
+| logstash_stats_events_filtered | counter | Number of events filtered out. |
+| logstash_stats_events_in | counter | Number of events received. |
+| logstash_stats_events_out | counter | Number of events out. |
 | logstash_stats_events_queue_push_duration_millis | gauge | Duration of events push to queue in milliseconds. |
 | logstash_stats_flow_filter_current | gauge | Current number of events in the filter queue. |
 | logstash_stats_flow_filter_lifetime | gauge | Lifetime number of events in the filter queue. |

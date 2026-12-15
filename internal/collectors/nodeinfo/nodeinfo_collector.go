@@ -120,12 +120,12 @@ func (collector *NodeinfoCollector) collectSingleInstance(client logstash_client
 
 	// ***** NODE *****
 	metricsHelper.Labels = []string{nodeInfo.Name, nodeInfo.Version, nodeInfo.Host, nodeInfo.HTTPAddress, nodeInfo.ID}
-	metricsHelper.NewIntMetric(collector.NodeInfos, prometheus.CounterValue, 1)
+	metricsHelper.NewIntMetric(collector.NodeInfos, prometheus.GaugeValue, 1)
 	// ****************
 
 	// ***** BUILD *****
 	metricsHelper.Labels = []string{nodeInfo.BuildDate, nodeInfo.BuildSHA, strconv.FormatBool(nodeInfo.BuildSnapshot)}
-	metricsHelper.NewIntMetric(collector.BuildInfos, prometheus.CounterValue, 1)
+	metricsHelper.NewIntMetric(collector.BuildInfos, prometheus.GaugeValue, 1)
 	// *****************
 
 	metricsHelper.Labels = []string{}
@@ -142,7 +142,7 @@ func (collector *NodeinfoCollector) collectSingleInstance(client logstash_client
 
 	// ***** STATUS *****
 	metricsHelper.Labels = []string{nodeInfo.Status}
-	metricsHelper.NewIntMetric(collector.Status, prometheus.CounterValue, 1)
+	metricsHelper.NewIntMetric(collector.Status, prometheus.GaugeValue, 1)
 	// ******************
 
 	return nil
