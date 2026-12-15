@@ -246,6 +246,18 @@
                     "description": "Security context for the deployment that only applies to the container",
                     "default": {}
                 },
+                "extraVolumes": {
+                    "type": "array",
+                    "description": "Additional volumes for the pod",
+                    "default": [],
+                    "items": {}
+                },
+                "extraVolumeMounts": {
+                    "type": "array",
+                    "description": "Additional volume mounts for the container",
+                    "default": [],
+                    "items": {}
+                },
                 "livenessProbe": {
                     "type": "object",
                     "properties": {

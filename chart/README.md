@@ -98,6 +98,8 @@ logging:
 | `deployment.securityContext`          | Security context for the deployment                                                                           | `{}`     |
 | `deployment.podSecurityContext`       | Security context for the deployment that only applies to the pod                                              | `{}`     |
 | `deployment.containerSecurityContext` | Security context for the deployment that only applies to the container                                        | `{}`     |
+| `deployment.extraVolumes`             | Additional volumes for the pod                                                                                | `[]`     |
+| `deployment.extraVolumeMounts`        | Additional volume mounts for the container                                                                    | `[]`     |
 
 ### Liveness probe settings
 
