@@ -25,7 +25,8 @@ kubernetes:
       annotation_prefix: example.com/services
 `
 
-// camelCaseConfig uses the key names of the v2 pre-releases
+// camelCaseConfig uses the key names of the v2 pre-releases, which were
+// removed. Like other unknown keys, they are ignored.
 const camelCaseConfig = `
 logstash:
   httpTimeout: 5s
@@ -88,7 +89,7 @@ func assertRenamedSettings(t *testing.T, config *Config) {
 	}
 }
 
-func TestRenamedKeys(t *testing.T) {
+func TestConfigKeys(t *testing.T) {
 	t.Parallel()
 
 	t.Run("loads_the_snake_case_keys", func(t *testing.T) {
@@ -96,29 +97,31 @@ func TestRenamedKeys(t *testing.T) {
 		assertRenamedSettings(t, loadConfigFromString(t, snakeCaseConfig))
 	})
 
-	t.Run("still_loads_the_deprecated_camel_case_keys", func(t *testing.T) {
-		t.Parallel()
-		assertRenamedSettings(t, loadConfigFromString(t, camelCaseConfig))
-	})
-
-	t.Run("prefers_the_new_key_when_both_are_set", func(t *testing.T) {
+	t.Run("ignores_the_removed_camel_case_keys", func(t *testing.T) {
 		t.Parallel()
 
-		config := loadConfigFromString(t, "logstash:\n  httpTimeout: 9s\n  http_timeout: 5s\n")
-		if config.Logstash.HttpTimeout != 5*time.Second {
-			t.Errorf("expected http_timeout to win, got %v", config.Logstash.HttpTimeout)
+		config := loadConfigFromString(t, camelCaseConfig)
+		defaults := DefaultKubernetesConfig()
+		if config.Logstash.HttpTimeout != defaultHttpTimeout {
+			t.Errorf("expected the default http timeout, got %v", config.Logstash.HttpTimeout)
+		}
+		if config.Kubernetes.ResyncPeriod != defaults.ResyncPeriod {
+			t.Errorf("expected the default resync period, got %v", config.Kubernetes.ResyncPeriod)
+		}
+		if config.Kubernetes.LogstashURLAnnotation != defaults.LogstashURLAnnotation {
+			t.Errorf("expected the default URL annotation, got %v", config.Kubernetes.LogstashURLAnnotation)
+		}
+		if config.Kubernetes.KubeConfig != "" {
+			t.Errorf("expected no kubeconfig, got %v", config.Kubernetes.KubeConfig)
 		}
 	})
 
-	t.Run("renames_nothing_in_unrelated_sections", func(t *testing.T) {
+	t.Run("ignores_the_removed_servers_key", func(t *testing.T) {
 		t.Parallel()
 
-		renamed, err := renameDeprecatedKeys([]byte("server:\n  httpTimeout: 5s\n"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		if string(renamed) != "server:\n  httpTimeout: 5s\n" {
-			t.Errorf("expected the content to be unchanged, got %q", renamed)
+		config := loadConfigFromString(t, "logstash:\n  servers:\n    - url: http://removed:9600\n")
+		if len(config.Logstash.Instances) != 1 || config.Logstash.Instances[0].Host != defaultLogstashURL {
+			t.Errorf("expected only the default instance, got %v", config.Logstash.Instances)
 		}
 	})
 }

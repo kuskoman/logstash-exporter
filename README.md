@@ -194,7 +194,7 @@ The chart's parameters are documented in its [README](./chart/README.md).
 
 The application is now configured using a YAML file instead of environment variables. An example configuration is as follows:
 
-**Important:** The `servers` section got renamed to `instances`. The `servers` section is no longer supported.
+**Important:** The `servers` section got renamed to `instances`. The `servers` section is no longer read.
 
 ```yaml
 logstash:
@@ -231,8 +231,9 @@ See more in the [Migration](#migration) section.
 
 ### From v2 pre-releases
 
-Configuration keys use snake_case. The camelCase keys of the pre-releases still load, with a
-deprecation warning:
+Configuration keys use snake_case. The camelCase keys of the pre-releases and the `servers` key
+were removed: configurations that still use them load, but the old keys are ignored, so rename
+them:
 
 | Old key | New key |
 | ------- | ------- |
@@ -244,6 +245,7 @@ deprecation warning:
 | `kubernetes.logstashUsernameAnnotation` | `kubernetes.logstash_username_annotation` |
 | `kubernetes.logstashPasswordAnnotation` | `kubernetes.logstash_password_annotation` |
 | `kubernetes.resources.*.annotationPrefix` | `kubernetes.resources.*.annotation_prefix` |
+| `logstash.servers` | `logstash.instances` |
 
 The Helm chart values keep their camelCase names; the chart renders the new keys.
 

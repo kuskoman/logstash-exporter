@@ -21,7 +21,6 @@ type Instance struct {
 // ConfigBuilder builds exporter configuration files
 type ConfigBuilder struct {
 	instances      []Instance
-	useLegacyKey   bool
 	httpTimeout    string
 	serverPort     int
 	logLevel       string
@@ -61,12 +60,6 @@ func (cb *ConfigBuilder) AddInstance(url string) *ConfigBuilder {
 // AddInstanceWith adds a Logstash instance with additional settings
 func (cb *ConfigBuilder) AddInstanceWith(instance Instance) *ConfigBuilder {
 	cb.instances = append(cb.instances, instance)
-	return cb
-}
-
-// UseLegacyServersKey writes instances under the deprecated `servers` key
-func (cb *ConfigBuilder) UseLegacyServersKey() *ConfigBuilder {
-	cb.useLegacyKey = true
 	return cb
 }
 
@@ -141,11 +134,6 @@ func (cb *ConfigBuilder) Build() string {
 		instances = append(instances, entry)
 	}
 
-	instancesKey := "instances"
-	if cb.useLegacyKey {
-		instancesKey = "servers"
-	}
-
 	server := yaml.MapSlice{
 		{Key: "host", Value: "127.0.0.1"},
 		{Key: "port", Value: cb.serverPort},
@@ -170,7 +158,7 @@ func (cb *ConfigBuilder) Build() string {
 
 	config := yaml.MapSlice{
 		{Key: "logstash", Value: yaml.MapSlice{
-			{Key: instancesKey, Value: instances},
+			{Key: "instances", Value: instances},
 			{Key: "http_timeout", Value: cb.httpTimeout},
 		}},
 		{Key: "server", Value: server},

@@ -279,17 +279,3 @@ func TestConfig_Validate(t *testing.T) {
 		expectError(t, config.Validate(), "invalid Logstash instance 1")
 	})
 }
-
-func TestHandleLegacyServersProperty(t *testing.T) {
-	t.Parallel()
-
-	config := &Config{Logstash: LogstashConfig{
-		Instances:     []*LogstashInstance{{Host: "http://new:9600"}},
-		LegacyServers: []*LogstashInstance{{Host: "http://old:9600"}},
-	}}
-	config.handleLegacyServersProperty()
-
-	if len(config.Logstash.Instances) != 2 || config.Logstash.Instances[1].Host != "http://old:9600" {
-		t.Errorf("expected the legacy servers to be added to the instances, got %v", config.Logstash.Instances)
-	}
-}

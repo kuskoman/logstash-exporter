@@ -1,13 +1,5 @@
 
 [TestPublicInterface/configuration_keys - 1]
-logstash.servers[].url: string
-logstash.servers[].name: string
-logstash.servers[].tls_config.ca_file: string
-logstash.servers[].tls_config.server_name: string
-logstash.servers[].tls_config.insecure_skip_verify: bool
-logstash.servers[].basic_auth.username: string
-logstash.servers[].basic_auth.password: string
-logstash.servers[].basic_auth.password_file: string
 logstash.instances[].url: string
 logstash.instances[].name: string
 logstash.instances[].tls_config.ca_file: string

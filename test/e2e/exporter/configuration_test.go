@@ -6,7 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
@@ -98,49 +97,29 @@ func TestConfigurationSources(t *testing.T) {
 		exporter.WaitForInstances(1)
 	})
 
-	t.Run("deprecated_servers_key_still_works", func(t *testing.T) {
+	t.Run("removed_keys_are_ignored", func(t *testing.T) {
 		t.Parallel()
 
 		mockLogstash := harness.NewMockLogstashServer(t)
-		exporter := harness.StartExporter(t, harness.NewConfigBuilder().
-			AddInstance(mockLogstash.URL()).
-			UseLegacyServersKey())
-
-		exporter.WaitForInstances(1)
-		if !strings.Contains(exporter.Logs(), "deprecated") {
-			t.Error("expected a deprecation warning for the servers key")
-		}
-	})
-
-	t.Run("deprecated_camel_case_keys_still_work", func(t *testing.T) {
-		t.Parallel()
-
-		mockLogstash := harness.NewMockLogstashServer(t)
-		mockLogstash.SetDelay(1500 * time.Millisecond)
 		configPath := filepath.Join(t.TempDir(), "config.yml")
 
-		// A 200ms timeout under the old key name must still apply
+		// servers and httpTimeout were removed before v2.0.0. Configurations
+		// that still set them must load, without applying them.
 		exporter := harness.StartExporterWithConfigFile(t, configPath, func(port int) {
-			config := harness.NewConfigBuilder().
-				AddInstance(mockLogstash.URL()).
-				WithHTTPTimeout("200ms").
-				WithServerPort(port).
-				Build()
-			config = strings.Replace(config, "http_timeout:", "httpTimeout:", 1)
+			config := harness.NewConfigBuilder().AddInstance(mockLogstash.URL()).WithServerPort(port).Build()
+			config = strings.Replace(config, "logstash:\n", "logstash:\n  servers:\n  - url: http://removed:9600\n  httpTimeout: 1ms\n", 1)
 			if err := os.WriteFile(configPath, []byte(config), 0644); err != nil {
 				t.Fatal(err)
 			}
 		})
 
-		start := time.Now()
-		if _, err := exporter.Metrics(); err != nil {
+		metrics := exporter.WaitForInstances(1)
+		up, err := metrics.Value("logstash_info_up", map[string]string{"instance_name": harness.InstanceName(mockLogstash.URL())})
+		if err != nil {
 			t.Fatal(err)
 		}
-		if elapsed := time.Since(start); elapsed > time.Second {
-			t.Errorf("expected the 200ms timeout from httpTimeout to apply, the scrape took %s", elapsed)
-		}
-		if !strings.Contains(exporter.Logs(), "logstash.httpTimeout") {
-			t.Error("expected a deprecation warning for logstash.httpTimeout")
+		if up != 1 {
+			t.Error("expected the instance to be scraped with the default timeout, not the removed httpTimeout")
 		}
 	})
 
