@@ -1,0 +1,185 @@
+
+[TestPublicInterface/configuration_keys - 1]
+logstash.servers[].url: string
+logstash.servers[].name: string
+logstash.servers[].tls_config.ca_file: string
+logstash.servers[].tls_config.server_name: string
+logstash.servers[].tls_config.insecure_skip_verify: bool
+logstash.servers[].basic_auth.username: string
+logstash.servers[].basic_auth.password: string
+logstash.servers[].basic_auth.password_file: string
+logstash.instances[].url: string
+logstash.instances[].name: string
+logstash.instances[].tls_config.ca_file: string
+logstash.instances[].tls_config.server_name: string
+logstash.instances[].tls_config.insecure_skip_verify: bool
+logstash.instances[].basic_auth.username: string
+logstash.instances[].basic_auth.password: string
+logstash.instances[].basic_auth.password_file: string
+logstash.httpTimeout: duration
+server.host: string
+server.port: int
+server.tls_server_config.cert_file: string
+server.tls_server_config.key_file: string
+server.tls_server_config.client_auth_type: string
+server.tls_server_config.client_ca_file: string
+server.tls_server_config.min_version: string
+server.tls_server_config.max_version: string
+server.tls_server_config.cipher_suites: list of string
+server.tls_server_config.curve_preferences: list of string
+server.basic_auth.users: map of string to string
+server.basic_auth.users_file: string
+server.read_timeout_seconds: int
+server.write_timeout_seconds: int
+logging.level: string
+logging.format: string
+kubernetes.enabled: bool
+kubernetes.namespaces: list of string
+kubernetes.resources.pods.enabled: bool
+kubernetes.resources.pods.annotationPrefix: string
+kubernetes.resources.services.enabled: bool
+kubernetes.resources.services.annotationPrefix: string
+kubernetes.resyncPeriod: duration
+kubernetes.scrapeInterval: duration
+kubernetes.logstashURLAnnotation: string
+kubernetes.logstashUsernameAnnotation: string
+kubernetes.logstashPasswordAnnotation: string
+kubernetes.kubeConfig: string
+---
+
+[TestPublicInterface/flags - 1]
+exporter
+Usage of BINARY:
+
+Flags:
+  -config string
+     location of the exporter config file (default "config.yml")
+  -help
+     prints the help message and exits
+  -version
+     prints the version and exits
+  -watch
+     enable configuration hot reload
+
+---
+
+[TestPublicInterface/flags - 2]
+controller
+Usage of BINARY:
+
+Flags:
+  -config string
+     location of the exporter config file (default "config.yml")
+  -help
+     prints the help message and exits
+  -version
+     prints the version and exits
+  -watch
+     enable configuration hot reload
+
+---
+
+[TestPublicInterface/endpoints - 1]
+GET /: 301 text/html -> /metrics
+GET /metrics: 200 text/plain
+GET /healthcheck: 200
+GET /version: 200 application/json
+GET /does-not-exist: 301 text/html -> /metrics
+---
+
+[TestPublicInterface/metrics - 1]
+logstash_exporter_build_info gauge {branch,goarch,goos,goversion,revision,tags,version}
+logstash_exporter_scrape_duration_seconds summary {collector,result}
+logstash_info_build counter {date,hostname,instance_name,sha,snapshot}
+logstash_info_node counter {host,hostname,http_address,id,instance_name,name,version}
+logstash_info_pipeline_batch_delay gauge {hostname,instance_name}
+logstash_info_pipeline_batch_size gauge {hostname,instance_name}
+logstash_info_pipeline_workers gauge {hostname,instance_name}
+logstash_info_status counter {hostname,instance_name,status}
+logstash_info_up gauge {hostname,instance_name}
+logstash_stats_events_duration_millis gauge {hostname,instance_name}
+logstash_stats_events_filtered gauge {hostname,instance_name}
+logstash_stats_events_in gauge {hostname,instance_name}
+logstash_stats_events_out gauge {hostname,instance_name}
+logstash_stats_events_queue_push_duration_millis gauge {hostname,instance_name}
+logstash_stats_flow_filter_current gauge {hostname,instance_name}
+logstash_stats_flow_filter_lifetime gauge {hostname,instance_name}
+logstash_stats_flow_input_current gauge {hostname,instance_name}
+logstash_stats_flow_input_lifetime gauge {hostname,instance_name}
+logstash_stats_flow_output_current gauge {hostname,instance_name}
+logstash_stats_flow_output_lifetime gauge {hostname,instance_name}
+logstash_stats_flow_queue_backpressure_current gauge {hostname,instance_name}
+logstash_stats_flow_queue_backpressure_lifetime gauge {hostname,instance_name}
+logstash_stats_flow_worker_concurrency_current gauge {hostname,instance_name}
+logstash_stats_flow_worker_concurrency_lifetime gauge {hostname,instance_name}
+logstash_stats_jvm_gc_collection_count counter {hostname,instance_name,pool}
+logstash_stats_jvm_gc_collection_time_millis_total counter {hostname,instance_name,pool}
+logstash_stats_jvm_mem_heap_committed_bytes gauge {hostname,instance_name}
+logstash_stats_jvm_mem_heap_max_bytes gauge {hostname,instance_name}
+logstash_stats_jvm_mem_heap_used_bytes gauge {hostname,instance_name}
+logstash_stats_jvm_mem_heap_used_percent gauge {hostname,instance_name}
+logstash_stats_jvm_mem_non_heap_committed_bytes gauge {hostname,instance_name}
+logstash_stats_jvm_mem_pool_committed_bytes gauge {hostname,instance_name,pool}
+logstash_stats_jvm_mem_pool_max_bytes gauge {hostname,instance_name,pool}
+logstash_stats_jvm_mem_pool_peak_max_bytes gauge {hostname,instance_name,pool}
+logstash_stats_jvm_mem_pool_peak_used_bytes gauge {hostname,instance_name,pool}
+logstash_stats_jvm_mem_pool_used_bytes gauge {hostname,instance_name,pool}
+logstash_stats_jvm_threads_count gauge {hostname,instance_name}
+logstash_stats_jvm_threads_peak_count gauge {hostname,instance_name}
+logstash_stats_jvm_uptime_millis gauge {hostname,instance_name}
+logstash_stats_pipeline_batch_delay gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_batch_size gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_dead_letter_queue_dropped_events counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_dead_letter_queue_expired_events counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_dead_letter_queue_max_size_in_bytes gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_dead_letter_queue_size_in_bytes gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_events_duration gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_events_filtered counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_events_in counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_events_out counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_events_queue_push_duration gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_filter_current gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_filter_lifetime gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_input_current gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_input_lifetime gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_output_current gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_output_lifetime gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_queue_backpressure_current gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_queue_backpressure_lifetime gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_worker_concurrency_current gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_worker_concurrency_lifetime gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_worker_utilization_current gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_flow_worker_utilization_lifetime gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_plugin_bulk_requests_errors counter {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_bulk_requests_responses counter {code,hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_documents_non_retryable_failures counter {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_documents_successes counter {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_events_duration counter {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_events_in counter {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_events_out counter {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_events_queue_push_duration gauge {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_flow_worker_millis_per_event_current gauge {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_flow_worker_millis_per_event_lifetime gauge {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_flow_worker_utilization_current gauge {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_plugin_flow_worker_utilization_lifetime gauge {hostname,instance_name,pipeline,plugin,plugin_id,plugin_type}
+logstash_stats_pipeline_queue_events_count counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_queue_events_queue_size gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_queue_max_size_in_bytes gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_reloads_failures counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_reloads_last_failure_timestamp gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_reloads_last_success_timestamp gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_reloads_successes counter {hostname,instance_name,pipeline}
+logstash_stats_pipeline_up gauge {hostname,instance_name,pipeline}
+logstash_stats_pipeline_workers gauge {hostname,instance_name,pipeline}
+logstash_stats_process_cpu_load_average_15m gauge {hostname,instance_name}
+logstash_stats_process_cpu_load_average_1m gauge {hostname,instance_name}
+logstash_stats_process_cpu_load_average_5m gauge {hostname,instance_name}
+logstash_stats_process_cpu_percent gauge {hostname,instance_name}
+logstash_stats_process_cpu_total_millis counter {hostname,instance_name}
+logstash_stats_process_max_file_descriptors gauge {hostname,instance_name}
+logstash_stats_process_mem_total_virtual gauge {hostname,instance_name}
+logstash_stats_process_open_file_descriptors gauge {hostname,instance_name}
+logstash_stats_queue_events_count gauge {hostname,instance_name}
+logstash_stats_reload_failures counter {hostname,instance_name}
+logstash_stats_reload_successes counter {hostname,instance_name}
+---

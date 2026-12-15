@@ -47,6 +47,7 @@ type exporterSettings struct {
 	args   []string
 	env    []string
 	scheme string
+	// binary is the name of the binary to run, the exporter if empty
 	binary string
 }
 
@@ -98,7 +99,7 @@ func StartExporter(t *testing.T, cb *ConfigBuilder, opts ...ExporterOption) *Exp
 func StartExporterWithConfigFile(t *testing.T, configPath string, writeConfig func(port int), opts ...ExporterOption) *Exporter {
 	t.Helper()
 
-	settings := &exporterSettings{scheme: "http", binary: exporterBinary}
+	settings := &exporterSettings{scheme: "http"}
 	for _, opt := range opts {
 		opt(settings)
 	}
@@ -138,7 +139,11 @@ func startProcess(t *testing.T, configPath string, port int, settings *exporterS
 		args = append(args, "-config", configPath)
 	}
 	args = append(args, settings.args...)
-	cmd := exec.Command(binaryPath(t, settings.binary), args...)
+	binary := settings.binary
+	if binary == "" {
+		binary = exporterBinary
+	}
+	cmd := exec.Command(binaryPath(t, binary), args...)
 	cmd.Env = append(os.Environ(), settings.env...)
 
 	logs := &syncBuffer{}
@@ -358,11 +363,22 @@ type RunResult struct {
 // exits, and fails the test if it does not exit within the timeout
 func RunExporter(t *testing.T, timeout time.Duration, args ...string) RunResult {
 	t.Helper()
+	return runBinary(t, exporterBinary, timeout, args...)
+}
+
+// RunController runs the controller binary like RunExporter
+func RunController(t *testing.T, timeout time.Duration, args ...string) RunResult {
+	t.Helper()
+	return runBinary(t, controllerBinary, timeout, args...)
+}
+
+func runBinary(t *testing.T, name string, timeout time.Duration, args ...string) RunResult {
+	t.Helper()
 
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, GetBinaryPath(t), args...)
+	cmd := exec.CommandContext(ctx, binaryPath(t, name), args...)
 	output, err := cmd.CombinedOutput()
 	if ctx.Err() != nil {
 		t.Fatalf("exporter did not exit within %s\noutput:\n%s", timeout, output)

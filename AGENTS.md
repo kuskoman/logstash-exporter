@@ -61,6 +61,8 @@ All Go packages are under `internal/`. The module path has no `/v2` suffix, so G
 the module at a `v2.x.y` tag anyway, and the exporter is not meant to be used as a library. The
 public interface of v2 is what users run and scrape: the command-line flags, the configuration
 file, the HTTP endpoints, the metrics, the Kubernetes annotations and the Helm chart values.
+`TestPublicInterface` in `test/e2e/public_interface_test.go` pins the flags, configuration keys,
+endpoints and metrics in a snapshot, so any change to them shows up as a snapshot diff in review.
 
 ## Commands
 
@@ -75,6 +77,7 @@ file, the HTTP endpoints, the metrics, the Kubernetes annotations and the Helm c
 | Makefile section of the README | `make update-readme-descriptions` |
 | Update unit test snapshots | `make update-snapshots` |
 | Update the e2e metrics snapshot | `UPDATE_SNAPS=true go test ./test/e2e -run TestMetricsOutput` |
+| Update the public interface snapshot | `UPDATE_SNAPS=true go test ./test/e2e -run TestPublicInterface` |
 | Full local stack (Logstash, Elasticsearch, Prometheus, Grafana) | `make wait-for-compose`, then `CI=true make verify-metrics` |
 
 CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-descriptions` would change a file.
@@ -108,8 +111,10 @@ CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-description
 ### Metrics
 
 - Adding, renaming or removing a metric changes what users scrape. Update
-  `scripts/snapshots/metric_names.txt`, the metrics table in `README.md` and the e2e metrics
-  snapshot, and mention it in the release notes.
+  `scripts/snapshots/metric_names.txt`, the metrics table in `README.md`, the e2e metrics
+  snapshot and the public interface snapshot, and mention it in the release notes.
+  `TestDocumentation` in `test/e2e` fails when the README table or `metric_names.txt` do not
+  match the exported metrics.
 - Renaming or removing a metric after v2.0.0 is a breaking change.
 - There is no official Grafana dashboard for v2. Community dashboards are welcome, but metric
   changes do not need to keep any dashboard in sync.

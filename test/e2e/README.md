@@ -23,10 +23,12 @@ The e2e tests:
 - `cli_test.go` - Command-line flags, invalid configuration and graceful shutdown
 - `server_options_test.go` - Server read and write timeouts
 - `metrics_output_test.go` - Snapshot and values of the exported metrics
+- `public_interface_test.go` - Snapshot of the public interface (flags, configuration keys, endpoints, metric names, types and labels), and checks that `README.md`, `config.example.yml` and `scripts/snapshots/metric_names.txt` match it
 - `kubernetes_controller_test.go` - Controller discovery of annotated pods and services, namespaces, custom annotations, credentials and pod lifecycle
 
-The snapshot of the metrics output is stored in `__snapshots__`. Update it with
-`UPDATE_SNAPS=true go test ./test/e2e -run TestMetricsOutput` after an intended change.
+The snapshots are stored in `__snapshots__`. Update them with
+`UPDATE_SNAPS=true go test ./test/e2e -run 'TestMetricsOutput|TestPublicInterface'` after an intended change.
+A diff in the public interface snapshot is a change users will notice: mention it in the release notes.
 
 Test utilities:
 
