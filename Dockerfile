@@ -16,9 +16,9 @@ COPY . .
 
 RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo \
     -ldflags="-w -s \
-    -X ${GITHUB_REPO}/pkg/config.Version=${VERSION} \
-    -X ${GITHUB_REPO}/pkg/config.GitCommit=${GIT_COMMIT} \
-    -X ${GITHUB_REPO}/pkg/config.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    -X ${GITHUB_REPO}/internal/config.Version=${VERSION} \
+    -X ${GITHUB_REPO}/internal/config.GitCommit=${GIT_COMMIT} \
+    -X ${GITHUB_REPO}/internal/config.BuildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
     -o exporter cmd/exporter/main.go
 
 FROM scratch AS release

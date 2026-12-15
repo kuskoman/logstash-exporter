@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 // ConfigManager handles config loading and comparing for changes

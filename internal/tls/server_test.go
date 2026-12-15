@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/file_utils"
-	"github.com/kuskoman/logstash-exporter/pkg/config"
 )
 
 func TestConfigureServerTLS(t *testing.T) {

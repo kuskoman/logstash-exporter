@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 // ConfigureClientTLS creates a TLS configuration for a client connection.

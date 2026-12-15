@@ -7,11 +7,11 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/kuskoman/logstash-exporter/internal/collector_manager"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/k8s_controller"
 	"github.com/kuskoman/logstash-exporter/internal/server"
-	"github.com/kuskoman/logstash-exporter/pkg/collector_manager"
-	"github.com/kuskoman/logstash-exporter/pkg/config"
-	"github.com/kuskoman/logstash-exporter/pkg/tls"
+	"github.com/kuskoman/logstash-exporter/internal/tls"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

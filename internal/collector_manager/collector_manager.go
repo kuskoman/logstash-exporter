@@ -12,9 +12,9 @@ import (
 
 	"github.com/kuskoman/logstash-exporter/internal/collectors/nodeinfo"
 	"github.com/kuskoman/logstash-exporter/internal/collectors/nodestats"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/logstash_client"
-	"github.com/kuskoman/logstash-exporter/pkg/config"
-	"github.com/kuskoman/logstash-exporter/pkg/tls"
+	"github.com/kuskoman/logstash-exporter/internal/tls"
 )
 
 // Collector is an interface that defines methods for collecting metrics
@@ -86,7 +86,7 @@ func registerBuildInfoCollector() {
 
 // newBuildInfoCollector creates the logstash_exporter_build_info collector.
 // It reads the build information from github.com/prometheus/common/version,
-// but the build sets the exporter's own version variables in pkg/config, so
+// but the build sets the exporter's own version variables in internal/config, so
 // copy them over first. Otherwise the version and revision labels are empty.
 func newBuildInfoCollector() prometheus.Collector {
 	commonversion.Version = config.Version

@@ -48,7 +48,7 @@ Both share the same HTTP server (`/metrics`, `/healthcheck`, `/version`) and sta
 | `internal/fetcher` | Logstash API client and response types |
 | `internal/k8s_controller` | Kubernetes discovery for the controller |
 | `internal/server` | HTTP server and endpoints |
-| `pkg/config`, `pkg/tls`, `pkg/collector_manager` | Configuration, TLS and auth, collector orchestration |
+| `internal/config`, `internal/tls`, `internal/collector_manager` | Configuration, TLS and auth, collector orchestration |
 | `chart/` | Helm chart, with unit tests in `chart/tests` |
 | `.helm/logstash-integration-test-chart` | Chart used by the kind integration test in CI |
 | `test/e2e` | End-to-end tests that run the real binary against a mock Logstash |
@@ -56,6 +56,11 @@ Both share the same HTTP server (`/metrics`, `/healthcheck`, `/version`) and sta
 | `fixtures/` | Logstash API responses and TLS certificates used by tests |
 | `scripts/` | Release, README and verification scripts |
 | `docs/design/` | Design notes for changes that are not implemented yet |
+
+All Go packages are under `internal/`. The module path has no `/v2` suffix, so Go cannot import
+the module at a `v2.x.y` tag anyway, and the exporter is not meant to be used as a library. The
+public interface of v2 is what users run and scrape: the command-line flags, the configuration
+file, the HTTP endpoints, the metrics, the Kubernetes annotations and the Helm chart values.
 
 ## Commands
 

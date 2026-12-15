@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 func TestConfigureClientTLS(t *testing.T) {

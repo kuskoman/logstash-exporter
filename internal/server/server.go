@@ -7,8 +7,8 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
-	customtls "github.com/kuskoman/logstash-exporter/pkg/tls"
+	"github.com/kuskoman/logstash-exporter/internal/config"
+	customtls "github.com/kuskoman/logstash-exporter/internal/tls"
 )
 
 // NewAppServer creates a new http server with the given host and port

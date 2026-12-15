@@ -221,7 +221,7 @@ logging:
 
 For HTTPS, client certificates and basic authentication, see the [TLS configuration guide](./docs/TLS-CONFIGURATION.md).
 
-All configuration variables can be checked in the [config package](./pkg/config/).
+All configuration variables can be checked in the [config package](./internal/config/).
 
 Previously the application was configured using environment variables. The old configuration is no longer supported,
 however a [migration script](./scripts/migrate_v1_to_v2.sh) is provided to migrate the old configuration to the new one.
