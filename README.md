@@ -447,11 +447,11 @@ Table of exported metrics:
 | logstash_info_pipeline_workers | gauge | Number of worker threads that will process pipeline events. |
 | logstash_info_status | gauge | A metric with a constant '1' value labeled by status. |
 | logstash_info_up | gauge | A metric that returns 1 if the node is up, 0 otherwise. |
-| logstash_stats_events_duration_millis | gauge | Duration of events processing in milliseconds. |
+| logstash_stats_events_duration_millis | counter | Duration of events processing in milliseconds. |
 | logstash_stats_events_filtered | counter | Number of events filtered out. |
 | logstash_stats_events_in | counter | Number of events received. |
 | logstash_stats_events_out | counter | Number of events out. |
-| logstash_stats_events_queue_push_duration_millis | gauge | Duration of events push to queue in milliseconds. |
+| logstash_stats_events_queue_push_duration_millis | counter | Duration of events push to queue in milliseconds. |
 | logstash_stats_flow_filter_current | gauge | Current number of events in the filter queue. |
 | logstash_stats_flow_filter_lifetime | gauge | Lifetime number of events in the filter queue. |
 | logstash_stats_flow_input_current | gauge | Current number of events in the input queue. |
@@ -483,11 +483,11 @@ Table of exported metrics:
 | logstash_stats_pipeline_dead_letter_queue_expired_events | counter | Number of events expired in the dead letter queue. |
 | logstash_stats_pipeline_dead_letter_queue_max_size_in_bytes | gauge | Maximum size of the dead letter queue in bytes. |
 | logstash_stats_pipeline_dead_letter_queue_size_in_bytes | gauge | Current size of the dead letter queue in bytes. |
-| logstash_stats_pipeline_events_duration | gauge | Time needed to process event. |
+| logstash_stats_pipeline_events_duration | counter | Time needed to process event. |
 | logstash_stats_pipeline_events_filtered | counter | Number of events that have been filtered out by this pipeline. |
 | logstash_stats_pipeline_events_in | counter | Number of events that have been inputted into this pipeline. |
 | logstash_stats_pipeline_events_out | counter | Number of events that have been processed by this pipeline. |
-| logstash_stats_pipeline_events_queue_push_duration | gauge | Time needed to push event to queue. |
+| logstash_stats_pipeline_events_queue_push_duration | counter | Time needed to push event to queue. |
 | logstash_stats_pipeline_flow_filter_current | gauge | Current number of events in the filter queue. |
 | logstash_stats_pipeline_flow_filter_lifetime | gauge | Lifetime number of events in the filter queue. |
 | logstash_stats_pipeline_flow_input_current | gauge | Current number of events in the input queue. |
@@ -507,12 +507,12 @@ Table of exported metrics:
 | logstash_stats_pipeline_plugin_events_duration | counter | Time spent processing events in this plugin. |
 | logstash_stats_pipeline_plugin_events_in | counter | Number of events received this pipeline. |
 | logstash_stats_pipeline_plugin_events_out | counter | Number of events output by this pipeline. |
-| logstash_stats_pipeline_plugin_events_queue_push_duration | gauge | Time spent pushing events into the input queue. |
+| logstash_stats_pipeline_plugin_events_queue_push_duration | counter | Time spent pushing events into the input queue. |
 | logstash_stats_pipeline_plugin_flow_worker_millis_per_event_current | gauge | Current worker time in milliseconds this plugin spends per event. |
 | logstash_stats_pipeline_plugin_flow_worker_millis_per_event_lifetime | gauge | Lifetime worker time in milliseconds this plugin spends per event. |
 | logstash_stats_pipeline_plugin_flow_worker_utilization_current | gauge | Current percentage of the pipeline workers' time spent in this plugin. |
 | logstash_stats_pipeline_plugin_flow_worker_utilization_lifetime | gauge | Lifetime percentage of the pipeline workers' time spent in this plugin. |
-| logstash_stats_pipeline_queue_events_count | counter | Number of events in the queue. |
+| logstash_stats_pipeline_queue_events_count | gauge | Number of events in the queue. |
 | logstash_stats_pipeline_queue_events_queue_size | gauge | Number of events that the queue can accommodate |
 | logstash_stats_pipeline_queue_max_size_in_bytes | gauge | Maximum size of given queue in bytes. |
 | logstash_stats_pipeline_reloads_failures | counter | Number of failed pipeline reloads. |
