@@ -138,7 +138,13 @@ spec:
         - name: config-volume
           mountPath: /app/config.yml
           subPath: config.yml
+        {{- with .Values.deployment.extraVolumeMounts }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
       volumes:
       - name: config-volume
         configMap:
           name: {{ include "logstash-exporter.fullname" . }}
+      {{- with .Values.deployment.extraVolumes }}
+      {{- toYaml . | nindent 6 }}
+      {{- end }}

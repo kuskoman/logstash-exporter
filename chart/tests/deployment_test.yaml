@@ -453,3 +453,50 @@ tests:
       - equal:
           path: spec.template.spec.containers[0].ports[0].containerPort
           value: 8080
+
+  - it: should only mount the configuration by default
+    template: deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: config-volume
+              mountPath: /app/config.yml
+              subPath: config.yml
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: config-volume
+              configMap:
+                name: logstash-exporter-test
+
+  - it: should add extra volumes and volume mounts next to the configuration
+    template: deployment.yaml
+    set:
+      deployment.extraVolumes:
+        - name: logstash-ca
+          secret:
+            secretName: logstash-ca
+      deployment.extraVolumeMounts:
+        - name: logstash-ca
+          mountPath: /etc/logstash-exporter/tls
+          readOnly: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: config-volume
+              mountPath: /app/config.yml
+              subPath: config.yml
+            - name: logstash-ca
+              mountPath: /etc/logstash-exporter/tls
+              readOnly: true
+      - equal:
+          path: spec.template.spec.volumes
+          value:
+            - name: config-volume
+              configMap:
+                name: logstash-exporter-test
+            - name: logstash-ca
+              secret:
+                secretName: logstash-ca

@@ -176,6 +176,22 @@ deployment:
   ## @param deployment.containerSecurityContext Security context for the deployment that only applies to the container
   ##
   containerSecurityContext: {}
+  ## @param deployment.extraVolumes Additional volumes for the pod
+  ## e.g. to verify the certificate of a Logstash API signed by a private CA:
+  ## extraVolumes:
+  ##   - name: logstash-ca
+  ##     secret:
+  ##       secretName: logstash-ca
+  ##
+  extraVolumes: []
+  ## @param deployment.extraVolumeMounts Additional volume mounts for the container
+  ## e.g. together with `tls_config.ca_file: /etc/logstash-exporter/tls/ca.crt` in `logstash.instances`:
+  ## extraVolumeMounts:
+  ##   - name: logstash-ca
+  ##     mountPath: /etc/logstash-exporter/tls
+  ##     readOnly: true
+  ##
+  extraVolumeMounts: []
   ## @section Liveness probe settings
   ##
   livenessProbe:
