@@ -38,6 +38,19 @@ func TestInvalidConfiguration(t *testing.T) {
 		}
 	})
 
+	t.Run("kubernetes_discovery_without_the_controller_fails", func(t *testing.T) {
+		t.Parallel()
+
+		configPath := harness.WriteConfigFile(t, "kubernetes:\n  enabled: true\n")
+		result := harness.RunExporter(t, cliTimeout, "-config", configPath)
+		if result.ExitCode != 1 {
+			t.Errorf("expected exit code 1, got %d", result.ExitCode)
+		}
+		if !strings.Contains(result.Output, "logstash-exporter-controller") {
+			t.Errorf("expected the error to point to the controller, got:\n%s", result.Output)
+		}
+	})
+
 	t.Run("port_already_in_use_fails", func(t *testing.T) {
 		t.Parallel()
 

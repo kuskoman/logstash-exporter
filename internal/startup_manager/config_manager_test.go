@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/file_utils"
 )
 
@@ -163,6 +164,37 @@ func TestConfigManager_ReloadAndCompareConfig(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("rejects a config that fails the extra validation and keeps the current one", func(t *testing.T) {
+		configPath := file_utils.CreateTempFile(t, "server:\n  port: 8080\n")
+		defer file_utils.RemoveFile(t, configPath)
+
+		errRejected := errors.New("rejected")
+		cc := NewConfigManager(configPath, func(cfg *config.Config) error {
+			if cfg.Server.Port == updatedServerPort {
+				return errRejected
+			}
+			return nil
+		})
+		if _, err := cc.LoadAndCompareConfig(ctx); err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		if err := os.WriteFile(configPath, []byte("server:\n  port: 9090\n"), 0644); err != nil {
+			t.Fatalf("failed to write config: %v", err)
+		}
+
+		changed, err := cc.ReloadAndCompareConfig(ctx)
+		if !errors.Is(err, errRejected) {
+			t.Errorf("expected the validation error, got %v", err)
+		}
+		if changed {
+			t.Error("expected config not to be marked as changed")
+		}
+		if port := cc.GetCurrentConfig().Server.Port; port != initialServerPort {
+			t.Errorf("expected port to stay %d, got %d", initialServerPort, port)
+		}
+	})
 
 	t.Run("applies a changed config", func(t *testing.T) {
 		configPath := file_utils.CreateTempFile(t, "server:\n  port: 8080\n")

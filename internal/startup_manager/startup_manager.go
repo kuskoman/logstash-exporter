@@ -9,11 +9,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+
 	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/file_watcher"
 	"github.com/kuskoman/logstash-exporter/internal/flags"
 	"github.com/kuskoman/logstash-exporter/internal/k8s_controller"
-	"github.com/prometheus/client_golang/prometheus"
 )
 
 const ServerShutdownTimeout = 10 * time.Second
@@ -21,6 +22,12 @@ const ServerShutdownTimeout = 10 * time.Second
 var (
 	ErrAlreadyInitialized = errors.New("startup manager already initialized")
 	ErrServerClosed       = http.ErrServerClosed
+
+	// ErrKubernetesWithoutController is returned when the configuration
+	// enables Kubernetes discovery but the binary has no controller. Without
+	// this check the exporter would start and scrape nothing.
+	ErrKubernetesWithoutController = errors.New("kubernetes.enabled is set, but this binary does not discover " +
+		"Logstash in Kubernetes: run the controller binary (image logstash-exporter-controller) or disable kubernetes")
 )
 
 // AppServer defines the behavior of an application server
@@ -73,7 +80,7 @@ func NewStartupManagerWithController(configPath string, flagsCfg *flags.FlagsCon
 func newStartupManager(configPath string, flagsCfg *flags.FlagsConfig, withController bool) (*StartupManager, error) {
 	sm := &StartupManager{
 		configPath:      configPath,
-		configManager:   NewConfigManager(configPath),
+		configManager:   NewConfigManager(configPath, binaryValidators(withController)...),
 		newServer:       newAppServer,
 		registerer:      prometheus.DefaultRegisterer,
 		watchEnabled:    flagsCfg.HotReload,
@@ -89,6 +96,19 @@ func newStartupManager(configPath string, flagsCfg *flags.FlagsConfig, withContr
 	sm.watcher = watcher
 
 	return sm, nil
+}
+
+// binaryValidators returns the configuration checks that depend on the binary
+func binaryValidators(withController bool) []func(*config.Config) error {
+	if withController {
+		return nil
+	}
+	return []func(*config.Config) error{func(cfg *config.Config) error {
+		if cfg.Kubernetes.Enabled {
+			return ErrKubernetesWithoutController
+		}
+		return nil
+	}}
 }
 
 // Initialize loads the configuration, sets up logging, and starts the server.
