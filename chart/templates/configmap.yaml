@@ -15,7 +15,7 @@ data:
   {{- else }}
   {{- if .Values.logstash.kubernetes.enabled }}
     kubernetes:
-      {{- .Values.logstash.kubernetes | toYaml | nindent 6 }}
+      {{- include "logstash-exporter.kubernetesConfig" . | nindent 6 }}
   {{- else }}
     logstash:
       instances:

@@ -56,30 +56,17 @@
 
 ### Custom logstash-exporter configuration
 
-| Name                   | Description                 | Value                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| ---------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `customConfig.enabled` | Enable custom configuration | `false`                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Name                   | Description                 | Value                                                                                                                       |
+| ---------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `customConfig.enabled` | Enable custom configuration | `false`                                                                                                                     |
 | `customConfig.config`  | Custom configuration        | `logstash:
   instances:
-    - "http://logstash:9600"
-  server:
-    host: "0.0.0.0"
-    port: 9198
-  logging:
-    level: "info"
-  kubernetes:
-    enabled: false
-    namespaces: []
-    resources:
-      pods:
-        enabled: true
-        annotationPrefix: "logstash-exporter.io"
-      services:
-        enabled: false
-        annotationPrefix: "logstash-exporter.io"
-    resyncPeriod: 10m
-    scrapeInterval: 15s
-    logstashURLAnnotation: "logstash-exporter.io/url"
+    - url: "http://logstash:9600"
+server:
+  host: "0.0.0.0"
+  port: 9198
+logging:
+  level: "info"
 ` |
 
 ### Image settings

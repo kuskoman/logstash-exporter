@@ -171,7 +171,7 @@ func (cb *ConfigBuilder) Build() string {
 	config := yaml.MapSlice{
 		{Key: "logstash", Value: yaml.MapSlice{
 			{Key: instancesKey, Value: instances},
-			{Key: "httpTimeout", Value: cb.httpTimeout},
+			{Key: "http_timeout", Value: cb.httpTimeout},
 		}},
 		{Key: "server", Value: server},
 		{Key: "logging", Value: yaml.MapSlice{
@@ -194,7 +194,7 @@ func (cb *ConfigBuilder) Build() string {
 func (k *Kubernetes) build() yaml.MapSlice {
 	section := yaml.MapSlice{{Key: "enabled", Value: true}}
 	if k.KubeConfig != "" {
-		section = append(section, yaml.MapItem{Key: "kubeConfig", Value: k.KubeConfig})
+		section = append(section, yaml.MapItem{Key: "kubeconfig", Value: k.KubeConfig})
 	}
 	if len(k.Namespaces) > 0 {
 		section = append(section, yaml.MapItem{Key: "namespaces", Value: k.Namespaces})
@@ -210,9 +210,9 @@ func (k *Kubernetes) build() yaml.MapSlice {
 		section = append(section, yaml.MapItem{Key: "resources", Value: resources})
 	}
 	for _, annotation := range []struct{ key, value string }{
-		{"logstashURLAnnotation", k.URLAnnotation},
-		{"logstashUsernameAnnotation", k.UsernameAnnotation},
-		{"logstashPasswordAnnotation", k.PasswordAnnotation},
+		{"logstash_url_annotation", k.URLAnnotation},
+		{"logstash_username_annotation", k.UsernameAnnotation},
+		{"logstash_password_annotation", k.PasswordAnnotation},
 	} {
 		if annotation.value != "" {
 			section = append(section, yaml.MapItem{Key: annotation.key, Value: annotation.value})

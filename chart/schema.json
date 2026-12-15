@@ -132,7 +132,7 @@
                 "config": {
                     "type": "string",
                     "description": "Custom configuration",
-                    "default": "logstash:\n  instances:\n    - \"http://logstash:9600\"\n  server:\n    host: \"0.0.0.0\"\n    port: 9198\n  logging:\n    level: \"info\"\n  kubernetes:\n    enabled: false\n    namespaces: []\n    resources:\n      pods:\n        enabled: true\n        annotationPrefix: \"logstash-exporter.io\"\n      services:\n        enabled: false\n        annotationPrefix: \"logstash-exporter.io\"\n    resyncPeriod: 10m\n    scrapeInterval: 15s\n    logstashURLAnnotation: \"logstash-exporter.io/url\"\n"
+                    "default": "logstash:\n  instances:\n    - url: \"http://logstash:9600\"\nserver:\n  host: \"0.0.0.0\"\n  port: 9198\nlogging:\n  level: \"info\"\n"
                 }
             }
         },

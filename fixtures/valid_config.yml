@@ -1,7 +1,7 @@
 logstash:
   instances:
     - url: "http://localhost:9601"
-  httpTimeout: 3s
+  http_timeout: 3s
 server:
   host: "127.0.0.1"
   port: 9200

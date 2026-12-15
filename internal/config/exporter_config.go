@@ -55,7 +55,7 @@ type LogstashConfig struct {
 	LegacyServers []*LogstashInstance `yaml:"servers"`
 
 	Instances   []*LogstashInstance `yaml:"instances"`
-	HttpTimeout time.Duration       `yaml:"httpTimeout"`
+	HttpTimeout time.Duration       `yaml:"http_timeout"`
 }
 
 // ServerConfig represents the server configuration
@@ -179,6 +179,11 @@ func loadConfig(location string) (*Config, error) {
 	// Start from the Kubernetes defaults, so that settings missing from the
 	// file keep them. Booleans such as resources.pods.enabled default to true
 	// and cannot be told apart from false after unmarshalling.
+	data, err = renameDeprecatedKeys(data)
+	if err != nil {
+		return nil, err
+	}
+
 	config := Config{Kubernetes: DefaultKubernetesConfig()}
 	err = yaml.Unmarshal(data, &config)
 	if err != nil {

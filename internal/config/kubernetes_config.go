@@ -10,7 +10,7 @@ type ResourceConfig struct {
 	Enabled bool `yaml:"enabled"`
 
 	// AnnotationPrefix is the prefix used for annotations that the controller will watch
-	AnnotationPrefix string `yaml:"annotationPrefix"`
+	AnnotationPrefix string `yaml:"annotation_prefix"`
 }
 
 // KubernetesConfig holds configuration for the Kubernetes controller
@@ -31,22 +31,22 @@ type KubernetesConfig struct {
 	} `yaml:"resources"`
 
 	// ResyncPeriod is the period for resynchronizing the cache
-	ResyncPeriod time.Duration `yaml:"resyncPeriod"`
+	ResyncPeriod time.Duration `yaml:"resync_period"`
 
 	// ScrapeInterval is the interval at which logstash instances will be scraped
-	ScrapeInterval time.Duration `yaml:"scrapeInterval"`
+	ScrapeInterval time.Duration `yaml:"scrape_interval"`
 
 	// LogstashURLAnnotation is the annotation that contains the URL of the logstash instance
-	LogstashURLAnnotation string `yaml:"logstashURLAnnotation"`
+	LogstashURLAnnotation string `yaml:"logstash_url_annotation"`
 
 	// LogstashUsernameAnnotation is the annotation that contains the username for logstash authentication
-	LogstashUsernameAnnotation string `yaml:"logstashUsernameAnnotation,omitempty"`
+	LogstashUsernameAnnotation string `yaml:"logstash_username_annotation,omitempty"`
 
 	// LogstashPasswordAnnotation is the annotation that contains the password for logstash authentication
-	LogstashPasswordAnnotation string `yaml:"logstashPasswordAnnotation,omitempty"`
+	LogstashPasswordAnnotation string `yaml:"logstash_password_annotation,omitempty"`
 
 	// KubeConfig is the path to the kubeconfig file
-	KubeConfig string `yaml:"kubeConfig,omitempty"`
+	KubeConfig string `yaml:"kubeconfig,omitempty"`
 }
 
 // DefaultKubernetesConfig returns the default Kubernetes controller configuration

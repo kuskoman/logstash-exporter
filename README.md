@@ -207,7 +207,7 @@ logstash:
         ca_file: "/path/to/ca.pem"  # Path to custom CA certificate
         server_name: "logstash.internal"  # Override hostname for verification
         insecure_skip_verify: false  # Skip certificate verification (not recommended)
-  timeout: 2s                     # HTTP timeout for Logstash API requests
+  http_timeout: 2s                # HTTP timeout for Logstash API requests
 server:
   host: "0.0.0.0"                 # Host on which the application will be exposed (default: all interfaces)
   port: 9198                      # Port on which the application will be exposed
@@ -228,6 +228,27 @@ however a [migration script](./scripts/migrate_v1_to_v2.sh) is provided to migra
 See more in the [Migration](#migration) section.
 
 ## Migration
+
+### From v2 pre-releases
+
+Configuration keys use snake_case. The camelCase keys of the pre-releases still load, with a
+deprecation warning:
+
+| Old key | New key |
+| ------- | ------- |
+| `logstash.httpTimeout` | `logstash.http_timeout` |
+| `kubernetes.kubeConfig` | `kubernetes.kubeconfig` |
+| `kubernetes.resyncPeriod` | `kubernetes.resync_period` |
+| `kubernetes.scrapeInterval` | `kubernetes.scrape_interval` |
+| `kubernetes.logstashURLAnnotation` | `kubernetes.logstash_url_annotation` |
+| `kubernetes.logstashUsernameAnnotation` | `kubernetes.logstash_username_annotation` |
+| `kubernetes.logstashPasswordAnnotation` | `kubernetes.logstash_password_annotation` |
+| `kubernetes.resources.*.annotationPrefix` | `kubernetes.resources.*.annotation_prefix` |
+
+The Helm chart values keep their camelCase names; the chart renders the new keys.
+
+The exporter binary now refuses `kubernetes.enabled: true`: only the controller binary
+(`logstash-exporter-controller`) discovers Logstash in Kubernetes.
 
 ### From v1 to v2
 

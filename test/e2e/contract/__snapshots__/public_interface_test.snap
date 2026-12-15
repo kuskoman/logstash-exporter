@@ -16,7 +16,7 @@ logstash.instances[].tls_config.insecure_skip_verify: bool
 logstash.instances[].basic_auth.username: string
 logstash.instances[].basic_auth.password: string
 logstash.instances[].basic_auth.password_file: string
-logstash.httpTimeout: duration
+logstash.http_timeout: duration
 server.host: string
 server.port: int
 server.tls_server_config.cert_file: string
@@ -36,15 +36,15 @@ logging.format: string
 kubernetes.enabled: bool
 kubernetes.namespaces: list of string
 kubernetes.resources.pods.enabled: bool
-kubernetes.resources.pods.annotationPrefix: string
+kubernetes.resources.pods.annotation_prefix: string
 kubernetes.resources.services.enabled: bool
-kubernetes.resources.services.annotationPrefix: string
-kubernetes.resyncPeriod: duration
-kubernetes.scrapeInterval: duration
-kubernetes.logstashURLAnnotation: string
-kubernetes.logstashUsernameAnnotation: string
-kubernetes.logstashPasswordAnnotation: string
-kubernetes.kubeConfig: string
+kubernetes.resources.services.annotation_prefix: string
+kubernetes.resync_period: duration
+kubernetes.scrape_interval: duration
+kubernetes.logstash_url_annotation: string
+kubernetes.logstash_username_annotation: string
+kubernetes.logstash_password_annotation: string
+kubernetes.kubeconfig: string
 ---
 
 [TestPublicInterface/flags - 1]

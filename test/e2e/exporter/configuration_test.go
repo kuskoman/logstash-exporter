@@ -2,9 +2,11 @@ package exporter
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
@@ -107,6 +109,38 @@ func TestConfigurationSources(t *testing.T) {
 		exporter.WaitForInstances(1)
 		if !strings.Contains(exporter.Logs(), "deprecated") {
 			t.Error("expected a deprecation warning for the servers key")
+		}
+	})
+
+	t.Run("deprecated_camel_case_keys_still_work", func(t *testing.T) {
+		t.Parallel()
+
+		mockLogstash := harness.NewMockLogstashServer(t)
+		mockLogstash.SetDelay(1500 * time.Millisecond)
+		configPath := filepath.Join(t.TempDir(), "config.yml")
+
+		// A 200ms timeout under the old key name must still apply
+		exporter := harness.StartExporterWithConfigFile(t, configPath, func(port int) {
+			config := harness.NewConfigBuilder().
+				AddInstance(mockLogstash.URL()).
+				WithHTTPTimeout("200ms").
+				WithServerPort(port).
+				Build()
+			config = strings.Replace(config, "http_timeout:", "httpTimeout:", 1)
+			if err := os.WriteFile(configPath, []byte(config), 0644); err != nil {
+				t.Fatal(err)
+			}
+		})
+
+		start := time.Now()
+		if _, err := exporter.Metrics(); err != nil {
+			t.Fatal(err)
+		}
+		if elapsed := time.Since(start); elapsed > time.Second {
+			t.Errorf("expected the 200ms timeout from httpTimeout to apply, the scrape took %s", elapsed)
+		}
+		if !strings.Contains(exporter.Logs(), "logstash.httpTimeout") {
+			t.Error("expected a deprecation warning for logstash.httpTimeout")
 		}
 	})
 

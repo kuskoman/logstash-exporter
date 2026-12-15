@@ -30,7 +30,7 @@ logstash:
         # password_file: /etc/logstash-exporter/password.txt
 
   # Timeout for HTTP requests to Logstash in seconds
-  httpTimeout: 5s
+  http_timeout: 5s
 
 server:
   host: 0.0.0.0
@@ -83,14 +83,14 @@ kubernetes:
     # Pod monitoring configuration
     pods:
       enabled: true
-      annotationPrefix: "logstash-exporter.io"
+      annotation_prefix: "logstash-exporter.io"
     # Service monitoring configuration
     services:
       enabled: false
-      annotationPrefix: "logstash-exporter.io"
-  resyncPeriod: 10m
-  scrapeInterval: 15s
-  logstashURLAnnotation: "logstash-exporter.io/url"
-  logstashUsernameAnnotation: "logstash-exporter.io/username"
-  logstashPasswordAnnotation: "logstash-exporter.io/password"
-  # kubeConfig: /path/to/kubeconfig # Optional: path to kubeconfig file for running outside cluster
+      annotation_prefix: "logstash-exporter.io"
+  resync_period: 10m
+  scrape_interval: 15s
+  logstash_url_annotation: "logstash-exporter.io/url"
+  logstash_username_annotation: "logstash-exporter.io/username"
+  logstash_password_annotation: "logstash-exporter.io/password"
+  # kubeconfig: /path/to/kubeconfig # Optional: path to kubeconfig file for running outside cluster
