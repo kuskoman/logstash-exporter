@@ -61,7 +61,7 @@ in `harness/`.
 | `documentation_test.go` | `README.md`, `config.example.yml` and `scripts/snapshots/metric_names.txt` match the binary |
 
 A diff in the public interface snapshot is a change users will notice: mention it in the release
-notes, and after v2.0.0 only add to it.
+notes. Within a major version, only add to it.
 
 ### `cluster/`
 

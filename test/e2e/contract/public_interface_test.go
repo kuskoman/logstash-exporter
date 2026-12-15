@@ -17,9 +17,9 @@ import (
 
 // TestPublicInterface pins what users of v2 depend on: the command-line
 // flags, the configuration keys, the HTTP endpoints and the metrics. A change
-// to the snapshot is a change to the public interface. After v2.0.0, renaming
-// or removing anything in it is a breaking change that needs a new major
-// version, and every change must be mentioned in the release notes.
+// to the snapshot is a change to the public interface. Renaming or removing
+// anything in it is a breaking change that needs a new major version, and
+// every change must be mentioned in the release notes.
 //
 // Update the snapshot with
 // UPDATE_SNAPS=true go test ./test/e2e/contract -run TestPublicInterface
