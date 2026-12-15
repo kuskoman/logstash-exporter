@@ -176,7 +176,10 @@ func loadConfig(location string) (*Config, error) {
 		return nil, err
 	}
 
-	var config Config
+	// Start from the Kubernetes defaults, so that settings missing from the
+	// file keep them. Booleans such as resources.pods.enabled default to true
+	// and cannot be told apart from false after unmarshalling.
+	config := Config{Kubernetes: DefaultKubernetesConfig()}
 	err = yaml.Unmarshal(data, &config)
 	if err != nil {
 		return nil, err

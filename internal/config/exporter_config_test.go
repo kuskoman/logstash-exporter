@@ -356,6 +356,42 @@ func TestGetConfig(t *testing.T) {
 		}
 	})
 
+	t.Run("uses the default resource settings for kubernetes", func(t *testing.T) {
+		location := filepath.Join(t.TempDir(), "config.yml")
+		content := "kubernetes:\n  enabled: true\n"
+		if err := os.WriteFile(location, []byte(content), 0644); err != nil {
+			t.Fatalf("failed to write config: %v", err)
+		}
+
+		config, err := GetConfig(location)
+		if err != nil {
+			t.Fatalf("got an error %v", err)
+		}
+		if config.Kubernetes.Resources != DefaultKubernetesConfig().Resources {
+			t.Errorf("expected the default resources %+v, got %+v",
+				DefaultKubernetesConfig().Resources, config.Kubernetes.Resources)
+		}
+	})
+
+	t.Run("keeps kubernetes resource settings from the file", func(t *testing.T) {
+		location := filepath.Join(t.TempDir(), "config.yml")
+		content := "kubernetes:\n  enabled: true\n  resources:\n    pods:\n      enabled: false\n    services:\n      enabled: true\n"
+		if err := os.WriteFile(location, []byte(content), 0644); err != nil {
+			t.Fatalf("failed to write config: %v", err)
+		}
+
+		config, err := GetConfig(location)
+		if err != nil {
+			t.Fatalf("got an error %v", err)
+		}
+		if config.Kubernetes.Resources.Pods.Enabled {
+			t.Error("expected pod discovery to be disabled")
+		}
+		if !config.Kubernetes.Resources.Services.Enabled {
+			t.Error("expected service discovery to be enabled")
+		}
+	})
+
 	t.Run("returns error for a config that fails validation", func(t *testing.T) {
 		location := filepath.Join(t.TempDir(), "config.yml")
 		content := "logstash:\n  instances:\n    - url: http://logstash:9600\n      basic_auth:\n        username: monitoring\n"
