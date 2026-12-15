@@ -1,10 +1,10 @@
 
 [TestMetricsOutput/matches_the_snapshot_for_the_fixtures - 1]
 # HELP logstash_info_build A metric with a constant '1' value labeled by build date, sha, and snapshot of the logstash instance.
-# TYPE logstash_info_build counter
+# TYPE logstash_info_build gauge
 logstash_info_build{date="2026-09-29T21:04:06+00:00",hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",sha="cda423d9c7eabdb5b38d5ac7c49aa3ec546c2423",snapshot="false"} 1
 # HELP logstash_info_node A metric with a constant '1' value labeled by node name, version, host, http_address, and id of the logstash instance.
-# TYPE logstash_info_node counter
+# TYPE logstash_info_node gauge
 logstash_info_node{host="0.0.0.0:9600",hostname="LOGSTASH_URL",http_address="64c9aae8c4d2",id="ec53064e-be14-4264-8f3f-10d502c84cbc",instance_name="INSTANCE_NAME",name="64c9aae8c4d2",version="9.5.5"} 1
 # HELP logstash_info_pipeline_batch_delay Amount of time to wait for events to fill the batch before sending to the filter and output stages.
 # TYPE logstash_info_pipeline_batch_delay gauge
@@ -16,25 +16,25 @@ logstash_info_pipeline_batch_size{hostname="LOGSTASH_URL",instance_name="INSTANC
 # TYPE logstash_info_pipeline_workers gauge
 logstash_info_pipeline_workers{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME"} 8
 # HELP logstash_info_status A metric with a constant '1' value labeled by status.
-# TYPE logstash_info_status counter
+# TYPE logstash_info_status gauge
 logstash_info_status{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",status="green"} 1
 # HELP logstash_info_up A metric that returns 1 if the node is up, 0 otherwise.
 # TYPE logstash_info_up gauge
 logstash_info_up{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME"} 1
 # HELP logstash_stats_events_duration_millis Duration of events processing in milliseconds.
-# TYPE logstash_stats_events_duration_millis gauge
+# TYPE logstash_stats_events_duration_millis counter
 logstash_stats_events_duration_millis{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME"} 227140
 # HELP logstash_stats_events_filtered Number of events filtered out.
-# TYPE logstash_stats_events_filtered gauge
+# TYPE logstash_stats_events_filtered counter
 logstash_stats_events_filtered{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME"} 1000
 # HELP logstash_stats_events_in Number of events received.
-# TYPE logstash_stats_events_in gauge
+# TYPE logstash_stats_events_in counter
 logstash_stats_events_in{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME"} 3001
 # HELP logstash_stats_events_out Number of events out.
-# TYPE logstash_stats_events_out gauge
+# TYPE logstash_stats_events_out counter
 logstash_stats_events_out{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME"} 1000
 # HELP logstash_stats_events_queue_push_duration_millis Duration of events push to queue in milliseconds.
-# TYPE logstash_stats_events_queue_push_duration_millis gauge
+# TYPE logstash_stats_events_queue_push_duration_millis counter
 logstash_stats_events_queue_push_duration_millis{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME"} 28330
 # HELP logstash_stats_flow_filter_current Current number of events in the filter queue.
 # TYPE logstash_stats_flow_filter_current gauge
@@ -142,7 +142,7 @@ logstash_stats_pipeline_dead_letter_queue_max_size_in_bytes{hostname="LOGSTASH_U
 # TYPE logstash_stats_pipeline_dead_letter_queue_size_in_bytes gauge
 logstash_stats_pipeline_dead_letter_queue_size_in_bytes{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main"} 1
 # HELP logstash_stats_pipeline_events_duration Time needed to process event.
-# TYPE logstash_stats_pipeline_events_duration gauge
+# TYPE logstash_stats_pipeline_events_duration counter
 logstash_stats_pipeline_events_duration{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main"} 227245
 # HELP logstash_stats_pipeline_events_filtered Number of events that have been filtered out by this pipeline.
 # TYPE logstash_stats_pipeline_events_filtered counter
@@ -154,7 +154,7 @@ logstash_stats_pipeline_events_in{hostname="LOGSTASH_URL",instance_name="INSTANC
 # TYPE logstash_stats_pipeline_events_out counter
 logstash_stats_pipeline_events_out{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main"} 1000
 # HELP logstash_stats_pipeline_events_queue_push_duration Time needed to push event to queue.
-# TYPE logstash_stats_pipeline_events_queue_push_duration gauge
+# TYPE logstash_stats_pipeline_events_queue_push_duration counter
 logstash_stats_pipeline_events_queue_push_duration{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main"} 28342
 # HELP logstash_stats_pipeline_flow_filter_current Current number of events in the filter queue.
 # TYPE logstash_stats_pipeline_flow_filter_current gauge
@@ -249,7 +249,7 @@ logstash_stats_pipeline_plugin_events_out{hostname="LOGSTASH_URL",instance_name=
 logstash_stats_pipeline_plugin_events_out{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main",plugin="prune",plugin_id="prune-http-input-fields",plugin_type="filter"} 1000
 logstash_stats_pipeline_plugin_events_out{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main",plugin="ruby",plugin_id="ca953dac49c8fd3b00ba8275af10f9c6bcd9ca95755cd7892952966c5a13d427",plugin_type="filter"} 1000
 # HELP logstash_stats_pipeline_plugin_events_queue_push_duration Time spent pushing events into the input queue.
-# TYPE logstash_stats_pipeline_plugin_events_queue_push_duration gauge
+# TYPE logstash_stats_pipeline_plugin_events_queue_push_duration counter
 logstash_stats_pipeline_plugin_events_queue_push_duration{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main",plugin="dead_letter_queue",plugin_id="5ee0ea3d45c32bab3b41963bd900e758ba6e193a11079649302574c706fd5e2f",plugin_type="input"} 0
 logstash_stats_pipeline_plugin_events_queue_push_duration{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main",plugin="generator",plugin_id="95bb3e4f2a40f87147b6ab5035e08ba31858eace7604a57d2e719db790097222",plugin_type="input"} 28340
 # HELP logstash_stats_pipeline_plugin_flow_worker_millis_per_event_current Current worker time in milliseconds this plugin spends per event.
@@ -285,7 +285,7 @@ logstash_stats_pipeline_plugin_flow_worker_utilization_lifetime{hostname="LOGSTA
 logstash_stats_pipeline_plugin_flow_worker_utilization_lifetime{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main",plugin="prune",plugin_id="prune-http-input-fields",plugin_type="filter"} 0.03731
 logstash_stats_pipeline_plugin_flow_worker_utilization_lifetime{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main",plugin="ruby",plugin_id="ca953dac49c8fd3b00ba8275af10f9c6bcd9ca95755cd7892952966c5a13d427",plugin_type="filter"} 96.18
 # HELP logstash_stats_pipeline_queue_events_count Number of events in the queue.
-# TYPE logstash_stats_pipeline_queue_events_count counter
+# TYPE logstash_stats_pipeline_queue_events_count gauge
 logstash_stats_pipeline_queue_events_count{hostname="LOGSTASH_URL",instance_name="INSTANCE_NAME",pipeline="main"} 0
 # HELP logstash_stats_pipeline_queue_events_queue_size Number of events that the queue can accommodate
 # TYPE logstash_stats_pipeline_queue_events_queue_size gauge

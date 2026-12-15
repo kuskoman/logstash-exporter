@@ -194,7 +194,7 @@ The chart's parameters are documented in its [README](./chart/README.md).
 
 The application is now configured using a YAML file instead of environment variables. An example configuration is as follows:
 
-**Important:** The `servers` section got renamed to `instances`. The `servers` section is no longer supported.
+**Important:** The `servers` section got renamed to `instances`. The `servers` section is no longer read.
 
 ```yaml
 logstash:
@@ -207,7 +207,7 @@ logstash:
         ca_file: "/path/to/ca.pem"  # Path to custom CA certificate
         server_name: "logstash.internal"  # Override hostname for verification
         insecure_skip_verify: false  # Skip certificate verification (not recommended)
-  timeout: 2s                     # HTTP timeout for Logstash API requests
+  http_timeout: 2s                # HTTP timeout for Logstash API requests
 server:
   host: "0.0.0.0"                 # Host on which the application will be exposed (default: all interfaces)
   port: 9198                      # Port on which the application will be exposed
@@ -228,6 +228,44 @@ however a [migration script](./scripts/migrate_v1_to_v2.sh) is provided to migra
 See more in the [Migration](#migration) section.
 
 ## Migration
+
+### From v2 pre-releases
+
+Configuration keys use snake_case. The camelCase keys of the pre-releases and the `servers` key
+were removed: configurations that still use them load, but the old keys are ignored, so rename
+them:
+
+| Old key | New key |
+| ------- | ------- |
+| `logstash.httpTimeout` | `logstash.http_timeout` |
+| `kubernetes.kubeConfig` | `kubernetes.kubeconfig` |
+| `kubernetes.resyncPeriod` | `kubernetes.resync_period` |
+| `kubernetes.logstashURLAnnotation` | `kubernetes.logstash_url_annotation` |
+| `kubernetes.logstashUsernameAnnotation` | `kubernetes.logstash_username_annotation` |
+| `kubernetes.logstashPasswordAnnotation` | `kubernetes.logstash_password_annotation` |
+| `logstash.servers` | `logstash.instances` |
+
+`kubernetes.scrapeInterval` and `kubernetes.resources.*.annotationPrefix` were removed because they had
+no effect: Logstash is scraped when Prometheus scrapes the exporter, and the annotation names are set
+with the `logstash_*_annotation` keys.
+
+The Helm chart values keep their camelCase names; the chart renders the new keys. The chart values
+`logstash.kubernetes.scrapeInterval` and `logstash.kubernetes.resources.*.annotationPrefix` were
+removed as well.
+
+Metric names did not change, but some metric types did. Queries that use `rate()` or `delta()` on
+these metrics may need to be updated:
+
+- Gauges now, because they have a constant value or show a current value: `logstash_info_node`,
+  `logstash_info_build`, `logstash_info_status`, `logstash_stats_pipeline_queue_events_count`.
+- Counters now, because Logstash reports totals since it started: `logstash_stats_events_in`,
+  `logstash_stats_events_filtered`, `logstash_stats_events_out`,
+  `logstash_stats_events_duration_millis`, `logstash_stats_events_queue_push_duration_millis`,
+  `logstash_stats_pipeline_events_duration`, `logstash_stats_pipeline_events_queue_push_duration`,
+  `logstash_stats_pipeline_plugin_events_queue_push_duration`.
+
+The exporter binary now refuses `kubernetes.enabled: true`: only the controller binary
+(`logstash-exporter-controller`) discovers Logstash in Kubernetes.
 
 ### From v1 to v2
 
@@ -419,18 +457,18 @@ Table of exported metrics:
 | ----------- | ----------- | ----------- |
 | logstash_exporter_build_info | gauge | A metric with a constant '1' value labeled by version, revision, branch, goversion from which logstash_exporter was built, and the goos and goarch for the build. |
 | logstash_exporter_scrape_duration_seconds | summary | logstash_exporter: Duration of a scrape job. |
-| logstash_info_build | counter | A metric with a constant '1' value labeled by build date, sha, and snapshot of the logstash instance. |
-| logstash_info_node | counter | A metric with a constant '1' value labeled by node name, version, host, http_address, and id of the logstash instance. |
+| logstash_info_build | gauge | A metric with a constant '1' value labeled by build date, sha, and snapshot of the logstash instance. |
+| logstash_info_node | gauge | A metric with a constant '1' value labeled by node name, version, host, http_address, and id of the logstash instance. |
 | logstash_info_pipeline_batch_delay | gauge | Amount of time to wait for events to fill the batch before sending to the filter and output stages. |
 | logstash_info_pipeline_batch_size | gauge | Number of events to retrieve from the input queue before sending to the filter and output stages. |
 | logstash_info_pipeline_workers | gauge | Number of worker threads that will process pipeline events. |
-| logstash_info_status | counter | A metric with a constant '1' value labeled by status. |
+| logstash_info_status | gauge | A metric with a constant '1' value labeled by status. |
 | logstash_info_up | gauge | A metric that returns 1 if the node is up, 0 otherwise. |
-| logstash_stats_events_duration_millis | gauge | Duration of events processing in milliseconds. |
-| logstash_stats_events_filtered | gauge | Number of events filtered out. |
-| logstash_stats_events_in | gauge | Number of events received. |
-| logstash_stats_events_out | gauge | Number of events out. |
-| logstash_stats_events_queue_push_duration_millis | gauge | Duration of events push to queue in milliseconds. |
+| logstash_stats_events_duration_millis | counter | Duration of events processing in milliseconds. |
+| logstash_stats_events_filtered | counter | Number of events filtered out. |
+| logstash_stats_events_in | counter | Number of events received. |
+| logstash_stats_events_out | counter | Number of events out. |
+| logstash_stats_events_queue_push_duration_millis | counter | Duration of events push to queue in milliseconds. |
 | logstash_stats_flow_filter_current | gauge | Current number of events in the filter queue. |
 | logstash_stats_flow_filter_lifetime | gauge | Lifetime number of events in the filter queue. |
 | logstash_stats_flow_input_current | gauge | Current number of events in the input queue. |
@@ -462,11 +500,11 @@ Table of exported metrics:
 | logstash_stats_pipeline_dead_letter_queue_expired_events | counter | Number of events expired in the dead letter queue. |
 | logstash_stats_pipeline_dead_letter_queue_max_size_in_bytes | gauge | Maximum size of the dead letter queue in bytes. |
 | logstash_stats_pipeline_dead_letter_queue_size_in_bytes | gauge | Current size of the dead letter queue in bytes. |
-| logstash_stats_pipeline_events_duration | gauge | Time needed to process event. |
+| logstash_stats_pipeline_events_duration | counter | Time needed to process event. |
 | logstash_stats_pipeline_events_filtered | counter | Number of events that have been filtered out by this pipeline. |
 | logstash_stats_pipeline_events_in | counter | Number of events that have been inputted into this pipeline. |
 | logstash_stats_pipeline_events_out | counter | Number of events that have been processed by this pipeline. |
-| logstash_stats_pipeline_events_queue_push_duration | gauge | Time needed to push event to queue. |
+| logstash_stats_pipeline_events_queue_push_duration | counter | Time needed to push event to queue. |
 | logstash_stats_pipeline_flow_filter_current | gauge | Current number of events in the filter queue. |
 | logstash_stats_pipeline_flow_filter_lifetime | gauge | Lifetime number of events in the filter queue. |
 | logstash_stats_pipeline_flow_input_current | gauge | Current number of events in the input queue. |
@@ -486,12 +524,12 @@ Table of exported metrics:
 | logstash_stats_pipeline_plugin_events_duration | counter | Time spent processing events in this plugin. |
 | logstash_stats_pipeline_plugin_events_in | counter | Number of events received this pipeline. |
 | logstash_stats_pipeline_plugin_events_out | counter | Number of events output by this pipeline. |
-| logstash_stats_pipeline_plugin_events_queue_push_duration | gauge | Time spent pushing events into the input queue. |
+| logstash_stats_pipeline_plugin_events_queue_push_duration | counter | Time spent pushing events into the input queue. |
 | logstash_stats_pipeline_plugin_flow_worker_millis_per_event_current | gauge | Current worker time in milliseconds this plugin spends per event. |
 | logstash_stats_pipeline_plugin_flow_worker_millis_per_event_lifetime | gauge | Lifetime worker time in milliseconds this plugin spends per event. |
 | logstash_stats_pipeline_plugin_flow_worker_utilization_current | gauge | Current percentage of the pipeline workers' time spent in this plugin. |
 | logstash_stats_pipeline_plugin_flow_worker_utilization_lifetime | gauge | Lifetime percentage of the pipeline workers' time spent in this plugin. |
-| logstash_stats_pipeline_queue_events_count | counter | Number of events in the queue. |
+| logstash_stats_pipeline_queue_events_count | gauge | Number of events in the queue. |
 | logstash_stats_pipeline_queue_events_queue_size | gauge | Number of events that the queue can accommodate |
 | logstash_stats_pipeline_queue_max_size_in_bytes | gauge | Maximum size of given queue in bytes. |
 | logstash_stats_pipeline_reloads_failures | counter | Number of failed pipeline reloads. |

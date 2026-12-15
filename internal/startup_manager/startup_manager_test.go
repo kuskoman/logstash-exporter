@@ -7,8 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kuskoman/logstash-exporter/internal/flags"
 	"github.com/prometheus/client_golang/prometheus"
+
+	"github.com/kuskoman/logstash-exporter/internal/file_utils"
+	"github.com/kuskoman/logstash-exporter/internal/flags"
 )
 
 func TestNewStartupManager(t *testing.T) {
@@ -43,6 +45,29 @@ func TestNewStartupManager(t *testing.T) {
 		}
 		if sm.isInitialized {
 			t.Error("expected the startup manager not to be initialized yet")
+		}
+	})
+
+	t.Run("only_the_controller_accepts_kubernetes_discovery", func(t *testing.T) {
+		t.Parallel()
+
+		configPath := file_utils.CreateTempFile(t, "kubernetes:\n  enabled: true\n")
+		t.Cleanup(func() { file_utils.RemoveFile(t, configPath) })
+
+		exporter, err := NewStartupManager(configPath, &flags.FlagsConfig{})
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if _, err := exporter.configManager.LoadAndCompareConfig(context.Background()); !errors.Is(err, ErrKubernetesWithoutController) {
+			t.Errorf("expected ErrKubernetesWithoutController from the exporter, got %v", err)
+		}
+
+		controller, err := NewStartupManagerWithController(configPath, &flags.FlagsConfig{})
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		if _, err := controller.configManager.LoadAndCompareConfig(context.Background()); err != nil {
+			t.Errorf("expected the controller to accept the config, got %v", err)
 		}
 	})
 

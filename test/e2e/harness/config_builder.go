@@ -21,7 +21,6 @@ type Instance struct {
 // ConfigBuilder builds exporter configuration files
 type ConfigBuilder struct {
 	instances      []Instance
-	useLegacyKey   bool
 	httpTimeout    string
 	serverPort     int
 	logLevel       string
@@ -61,12 +60,6 @@ func (cb *ConfigBuilder) AddInstance(url string) *ConfigBuilder {
 // AddInstanceWith adds a Logstash instance with additional settings
 func (cb *ConfigBuilder) AddInstanceWith(instance Instance) *ConfigBuilder {
 	cb.instances = append(cb.instances, instance)
-	return cb
-}
-
-// UseLegacyServersKey writes instances under the deprecated `servers` key
-func (cb *ConfigBuilder) UseLegacyServersKey() *ConfigBuilder {
-	cb.useLegacyKey = true
 	return cb
 }
 
@@ -141,11 +134,6 @@ func (cb *ConfigBuilder) Build() string {
 		instances = append(instances, entry)
 	}
 
-	instancesKey := "instances"
-	if cb.useLegacyKey {
-		instancesKey = "servers"
-	}
-
 	server := yaml.MapSlice{
 		{Key: "host", Value: "127.0.0.1"},
 		{Key: "port", Value: cb.serverPort},
@@ -170,8 +158,8 @@ func (cb *ConfigBuilder) Build() string {
 
 	config := yaml.MapSlice{
 		{Key: "logstash", Value: yaml.MapSlice{
-			{Key: instancesKey, Value: instances},
-			{Key: "httpTimeout", Value: cb.httpTimeout},
+			{Key: "instances", Value: instances},
+			{Key: "http_timeout", Value: cb.httpTimeout},
 		}},
 		{Key: "server", Value: server},
 		{Key: "logging", Value: yaml.MapSlice{
@@ -194,7 +182,7 @@ func (cb *ConfigBuilder) Build() string {
 func (k *Kubernetes) build() yaml.MapSlice {
 	section := yaml.MapSlice{{Key: "enabled", Value: true}}
 	if k.KubeConfig != "" {
-		section = append(section, yaml.MapItem{Key: "kubeConfig", Value: k.KubeConfig})
+		section = append(section, yaml.MapItem{Key: "kubeconfig", Value: k.KubeConfig})
 	}
 	if len(k.Namespaces) > 0 {
 		section = append(section, yaml.MapItem{Key: "namespaces", Value: k.Namespaces})
@@ -210,9 +198,9 @@ func (k *Kubernetes) build() yaml.MapSlice {
 		section = append(section, yaml.MapItem{Key: "resources", Value: resources})
 	}
 	for _, annotation := range []struct{ key, value string }{
-		{"logstashURLAnnotation", k.URLAnnotation},
-		{"logstashUsernameAnnotation", k.UsernameAnnotation},
-		{"logstashPasswordAnnotation", k.PasswordAnnotation},
+		{"logstash_url_annotation", k.URLAnnotation},
+		{"logstash_username_annotation", k.UsernameAnnotation},
+		{"logstash_password_annotation", k.PasswordAnnotation},
 	} {
 		if annotation.value != "" {
 			section = append(section, yaml.MapItem{Key: annotation.key, Value: annotation.value})

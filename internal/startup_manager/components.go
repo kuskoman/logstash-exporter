@@ -178,4 +178,6 @@ func (sm *StartupManager) shutdownKubernetesController(ctx context.Context) {
 	if err := sm.kubernetesController.Stop(ctx); err != nil {
 		slog.Error("failed to stop kubernetes controller", "error", err)
 	}
+	// A stopped controller cannot be stopped again
+	sm.kubernetesController = nil
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/logstash_client"
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/responses"
@@ -196,4 +197,65 @@ func TestCollectsErrors(t *testing.T) {
 		t.Parallel()
 		testCollectorForClients([]logstash_client.Client{&errorMockClient{}, &errorMockClient{}})
 	})
+}
+
+func TestMetricTypes(t *testing.T) {
+	t.Parallel()
+
+	collector := NewNodestatsCollector([]logstash_client.Client{&mockClient{}})
+	ch := make(chan prometheus.Metric)
+	go func() {
+		if err := collector.Collect(context.Background(), ch); err != nil {
+			t.Errorf("expected no error, got %v", err)
+		}
+		close(ch)
+	}()
+
+	// Logstash reports these totals since the process started, so they only
+	// go up until Logstash restarts and must be counters. The queue sizes
+	// are current values and must be gauges.
+	expected := map[string]dto.MetricType{
+		"logstash_stats_events_in":                                  dto.MetricType_COUNTER,
+		"logstash_stats_events_filtered":                            dto.MetricType_COUNTER,
+		"logstash_stats_events_out":                                 dto.MetricType_COUNTER,
+		"logstash_stats_events_duration_millis":                     dto.MetricType_COUNTER,
+		"logstash_stats_events_queue_push_duration_millis":          dto.MetricType_COUNTER,
+		"logstash_stats_pipeline_events_duration":                   dto.MetricType_COUNTER,
+		"logstash_stats_pipeline_events_queue_push_duration":        dto.MetricType_COUNTER,
+		"logstash_stats_pipeline_plugin_events_queue_push_duration": dto.MetricType_COUNTER,
+		"logstash_stats_pipeline_queue_events_count":                dto.MetricType_GAUGE,
+		"logstash_stats_queue_events_count":                         dto.MetricType_GAUGE,
+	}
+	found := map[string]bool{}
+	for metric := range ch {
+		name, err := prometheus_helper.ExtractFqName(metric.Desc().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		expectedType, checked := expected[name]
+		if !checked || found[name] {
+			continue
+		}
+		found[name] = true
+
+		var written dto.Metric
+		if err := metric.Write(&written); err != nil {
+			t.Fatal(err)
+		}
+		actualType := dto.MetricType_UNTYPED
+		switch {
+		case written.Counter != nil:
+			actualType = dto.MetricType_COUNTER
+		case written.Gauge != nil:
+			actualType = dto.MetricType_GAUGE
+		}
+		if actualType != expectedType {
+			t.Errorf("expected %s to be a %s, got %s", name, expectedType, actualType)
+		}
+	}
+	for name := range expected {
+		if !found[name] {
+			t.Errorf("expected %s to be collected", name)
+		}
+	}
 }

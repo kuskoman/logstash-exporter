@@ -67,11 +67,6 @@
                                             "type": "boolean",
                                             "description": "Enable pod monitoring",
                                             "default": true
-                                        },
-                                        "annotationPrefix": {
-                                            "type": "string",
-                                            "description": "Prefix for pod annotations",
-                                            "default": "logstash-exporter.io"
                                         }
                                     }
                                 },
@@ -82,11 +77,6 @@
                                             "type": "boolean",
                                             "description": "Enable service monitoring",
                                             "default": false
-                                        },
-                                        "annotationPrefix": {
-                                            "type": "string",
-                                            "description": "Prefix for service annotations",
-                                            "default": "logstash-exporter.io"
                                         }
                                     }
                                 }
@@ -96,11 +86,6 @@
                             "type": "string",
                             "description": "Resync period for the controller cache",
                             "default": "10m"
-                        },
-                        "scrapeInterval": {
-                            "type": "string",
-                            "description": "Interval to scrape logstash instances",
-                            "default": "15s"
                         },
                         "logstashURLAnnotation": {
                             "type": "string",
@@ -132,7 +117,7 @@
                 "config": {
                     "type": "string",
                     "description": "Custom configuration",
-                    "default": "logstash:\n  instances:\n    - \"http://logstash:9600\"\n  server:\n    host: \"0.0.0.0\"\n    port: 9198\n  logging:\n    level: \"info\"\n  kubernetes:\n    enabled: false\n    namespaces: []\n    resources:\n      pods:\n        enabled: true\n        annotationPrefix: \"logstash-exporter.io\"\n      services:\n        enabled: false\n        annotationPrefix: \"logstash-exporter.io\"\n    resyncPeriod: 10m\n    scrapeInterval: 15s\n    logstashURLAnnotation: \"logstash-exporter.io/url\"\n"
+                    "default": "logstash:\n  instances:\n    - url: \"http://logstash:9600\"\nserver:\n  host: \"0.0.0.0\"\n  port: 9198\nlogging:\n  level: \"info\"\n"
                 }
             }
         },

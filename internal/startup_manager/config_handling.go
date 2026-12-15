@@ -20,7 +20,10 @@ func (sm *StartupManager) handleConfigChange() error {
 	return nil
 }
 
-// Reload reloads the configuration and restarts the server if the configuration has changed.
+// Reload reloads the configuration and restarts the components if the
+// configuration has changed. The Kubernetes controller is restarted as well:
+// it adds the discovered instances to the collector manager, which is
+// replaced, and its own settings may have changed.
 func (sm *StartupManager) Reload(ctx context.Context) error {
 	changed, err := sm.configManager.ReloadAndCompareConfig(ctx)
 	if err != nil {
@@ -35,6 +38,9 @@ func (sm *StartupManager) Reload(ctx context.Context) error {
 
 		slog.Info("config has changed, reloading server")
 
+		if sm.withController {
+			sm.shutdownKubernetesController(ctx)
+		}
 		sm.shutdownPrometheus()
 		err := sm.shutdownServer(ctx)
 		if err != nil {
@@ -42,6 +48,9 @@ func (sm *StartupManager) Reload(ctx context.Context) error {
 		}
 
 		sm.startPrometheus(cfg)
+		if sm.withController {
+			sm.startKubernetesController(cfg)
+		}
 		sm.startServer(cfg)
 
 		slog.Info("application reloaded")

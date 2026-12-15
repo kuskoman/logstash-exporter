@@ -51,21 +51,18 @@ tests:
           value: |-
             kubernetes:
               enabled: true
-              logstashPasswordAnnotation: logstash-exporter.io/password
-              logstashURLAnnotation: logstash-exporter.io/url
-              logstashUsernameAnnotation: logstash-exporter.io/username
+              logstash_password_annotation: logstash-exporter.io/password
+              logstash_url_annotation: logstash-exporter.io/url
+              logstash_username_annotation: logstash-exporter.io/username
               namespaces:
               - default
               - monitoring
               resources:
                 pods:
-                  annotationPrefix: logstash-exporter.io
                   enabled: true
                 services:
-                  annotationPrefix: logstash-exporter.io
                   enabled: true
-              resyncPeriod: 10m
-              scrapeInterval: 15s
+              resync_period: 10m
             server:
               host: "0.0.0.0"
               port: 9198
@@ -83,24 +80,72 @@ tests:
           value: |-
             kubernetes:
               enabled: true
-              logstashPasswordAnnotation: logstash-exporter.io/password
-              logstashURLAnnotation: logstash-exporter.io/url
-              logstashUsernameAnnotation: logstash-exporter.io/username
+              logstash_password_annotation: logstash-exporter.io/password
+              logstash_url_annotation: logstash-exporter.io/url
+              logstash_username_annotation: logstash-exporter.io/username
               namespaces: []
               resources:
                 pods:
-                  annotationPrefix: logstash-exporter.io
                   enabled: true
                 services:
-                  annotationPrefix: logstash-exporter.io
                   enabled: false
-              resyncPeriod: 10m
-              scrapeInterval: 15s
+              resync_period: 10m
             server:
               host: "0.0.0.0"
               port: 9200
             logging:
               level: "debug"
+
+  - it: should rename camelCase kubernetes values and pass other keys through
+    set:
+      logstash.kubernetes:
+        enabled: true
+        kubeConfig: /etc/kube/config
+        resources:
+          pods:
+            enabled: false
+            futureSetting: true
+        newSetting: value
+    asserts:
+      - equal:
+          path: data["config.yml"]
+          value: |-
+            kubernetes:
+              enabled: true
+              kubeconfig: /etc/kube/config
+              logstash_password_annotation: logstash-exporter.io/password
+              logstash_url_annotation: logstash-exporter.io/url
+              logstash_username_annotation: logstash-exporter.io/username
+              namespaces: []
+              newSetting: value
+              resources:
+                pods:
+                  enabled: false
+                  futureSetting: true
+                services:
+                  enabled: false
+              resync_period: 10m
+            server:
+              host: "0.0.0.0"
+              port: 9198
+            logging:
+              level: "info"
+
+  - it: should render a valid default custom configuration
+    set:
+      customConfig.enabled: true
+    asserts:
+      - equal:
+          path: data["config.yml"]
+          value: |-
+            logstash:
+              instances:
+                - url: "http://logstash:9600"
+            server:
+              host: "0.0.0.0"
+              port: 9198
+            logging:
+              level: "info"
 
   - it: should fail when kubernetes is configured at the top level
     set:

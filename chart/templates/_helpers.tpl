@@ -50,3 +50,19 @@ Common labels
 app: {{ include "logstash-exporter.name" . }}
 release: {{ .Release.Name }}
 {{- end -}}
+
+{{/*
+logstash-exporter.kubernetesConfig renders the kubernetes section of the
+exporter configuration from .Values.logstash.kubernetes. The chart values use
+camelCase like other Helm values, while the exporter configuration uses
+snake_case, so the keys with two words are renamed. Other keys are passed
+through as they are.
+*/}}
+{{- define "logstash-exporter.kubernetesConfig" -}}
+{{- $renamed := dict "kubeConfig" "kubeconfig" "resyncPeriod" "resync_period" "logstashURLAnnotation" "logstash_url_annotation" "logstashUsernameAnnotation" "logstash_username_annotation" "logstashPasswordAnnotation" "logstash_password_annotation" -}}
+{{- $config := dict -}}
+{{- range $key, $value := .Values.logstash.kubernetes -}}
+{{- $_ := set $config (get $renamed $key | default $key) $value -}}
+{{- end -}}
+{{- toYaml $config -}}
+{{- end -}}

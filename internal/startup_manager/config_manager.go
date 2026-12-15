@@ -17,12 +17,15 @@ type ConfigManager struct {
 	currentConfig *config.Config
 	mutex         sync.Mutex
 	configPath    string
+	validators    []func(*config.Config) error
 }
 
-// NewConfigManager creates a new ConfigManager
-func NewConfigManager(configPath string) *ConfigManager {
+// NewConfigManager creates a new ConfigManager. A loaded configuration that
+// fails one of the validators is rejected, and the current one is kept.
+func NewConfigManager(configPath string, validators ...func(*config.Config) error) *ConfigManager {
 	return &ConfigManager{
 		configPath: configPath,
+		validators: validators,
 	}
 }
 
@@ -36,6 +39,11 @@ func (cc *ConfigManager) LoadAndCompareConfig(ctx context.Context) (bool, error)
 	newConfig, err := config.GetConfig(cc.configPath)
 	if err != nil {
 		return false, err
+	}
+	for _, validate := range cc.validators {
+		if err := validate(newConfig); err != nil {
+			return false, err
+		}
 	}
 
 	if cc.currentConfig == nil || !cc.currentConfig.Equals(newConfig) {

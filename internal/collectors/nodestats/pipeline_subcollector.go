@@ -143,8 +143,8 @@ func (subcollector *PipelineSubcollector) Collect(pipeStats *responses.SinglePip
 	metricsHelper.NewInt64Metric(subcollector.EventsOut, prometheus.CounterValue, pipeStats.Events.Out)
 	metricsHelper.NewInt64Metric(subcollector.EventsFiltered, prometheus.CounterValue, pipeStats.Events.Filtered)
 	metricsHelper.NewInt64Metric(subcollector.EventsIn, prometheus.CounterValue, pipeStats.Events.In)
-	metricsHelper.NewInt64Metric(subcollector.EventsDuration, prometheus.GaugeValue, pipeStats.Events.DurationInMillis)
-	metricsHelper.NewInt64Metric(subcollector.EventsQueuePushDuration, prometheus.GaugeValue, pipeStats.Events.QueuePushDurationInMillis)
+	metricsHelper.NewInt64Metric(subcollector.EventsDuration, prometheus.CounterValue, pipeStats.Events.DurationInMillis)
+	metricsHelper.NewInt64Metric(subcollector.EventsQueuePushDuration, prometheus.CounterValue, pipeStats.Events.QueuePushDurationInMillis)
 	// ******************
 
 	// ***** UP *****
@@ -164,7 +164,7 @@ func (subcollector *PipelineSubcollector) Collect(pipeStats *responses.SinglePip
 	// *******************
 
 	// ***** QUEUE *****
-	metricsHelper.NewInt64Metric(subcollector.QueueEventsCount, prometheus.CounterValue, pipeStats.Queue.EventsCount)
+	metricsHelper.NewInt64Metric(subcollector.QueueEventsCount, prometheus.GaugeValue, pipeStats.Queue.EventsCount)
 	metricsHelper.NewInt64Metric(subcollector.QueueEventsQueueSize, prometheus.GaugeValue, pipeStats.Queue.QueueSizeInBytes)
 	metricsHelper.NewInt64Metric(subcollector.QueueMaxQueueSizeInBytes, prometheus.GaugeValue, pipeStats.Queue.MaxQueueSizeInBytes)
 	// *****************
@@ -233,7 +233,7 @@ func (subcollector *PipelineSubcollector) Collect(pipeStats *responses.SinglePip
 
 		metricsHelper.Labels = []string{pluginType, plugin.Name, plugin.ID, pipelineID}
 		metricsHelper.NewIntMetric(subcollector.PipelinePluginEventsOut, prometheus.CounterValue, plugin.Events.Out)
-		metricsHelper.NewIntMetric(subcollector.PipelinePluginEventsQueuePushDuration, prometheus.GaugeValue, plugin.Events.QueuePushDurationInMillis)
+		metricsHelper.NewIntMetric(subcollector.PipelinePluginEventsQueuePushDuration, prometheus.CounterValue, plugin.Events.QueuePushDurationInMillis)
 	}
 	// ******************
 

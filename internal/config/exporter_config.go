@@ -51,11 +51,8 @@ type TLSClientConfig struct {
 
 // LogstashConfig holds the configuration for all Logstash instances
 type LogstashConfig struct {
-	// LegacyServers is a deprecated field, use Instances instead
-	LegacyServers []*LogstashInstance `yaml:"servers"`
-
 	Instances   []*LogstashInstance `yaml:"instances"`
-	HttpTimeout time.Duration       `yaml:"httpTimeout"`
+	HttpTimeout time.Duration       `yaml:"http_timeout"`
 }
 
 // ServerConfig represents the server configuration
@@ -160,15 +157,6 @@ func (config *Config) Equals(other *Config) bool {
 	return reflect.DeepEqual(config, other)
 }
 
-// handleLegacyServersProperty handles the deprecated 'servers' property.
-// This method will log a warning and append the legacy servers to the new 'instances' property.
-func (config *Config) handleLegacyServersProperty() {
-	if len(config.Logstash.LegacyServers) > 0 {
-		slog.Warn("The 'servers' property is deprecated, please use 'instances' instead", "servers", fmt.Sprintf("%v", config.Logstash.LegacyServers))
-		config.Logstash.Instances = append(config.Logstash.Instances, config.Logstash.LegacyServers...)
-	}
-}
-
 // loadConfig loads the configuration from the YAML file.
 func loadConfig(location string) (*Config, error) {
 	data, err := os.ReadFile(location)
@@ -184,8 +172,6 @@ func loadConfig(location string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	config.handleLegacyServersProperty()
 
 	return &config, nil
 }
@@ -229,9 +215,6 @@ func mergeWithDefault(config *Config) *Config {
 	defaultK8sConfig := DefaultKubernetesConfig()
 	if config.Kubernetes.ResyncPeriod == 0 {
 		config.Kubernetes.ResyncPeriod = defaultK8sConfig.ResyncPeriod
-	}
-	if config.Kubernetes.ScrapeInterval == 0 {
-		config.Kubernetes.ScrapeInterval = defaultK8sConfig.ScrapeInterval
 	}
 	if config.Kubernetes.LogstashURLAnnotation == "" {
 		config.Kubernetes.LogstashURLAnnotation = defaultK8sConfig.LogstashURLAnnotation

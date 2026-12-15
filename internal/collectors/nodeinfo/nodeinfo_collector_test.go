@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/logstash_client"
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/responses"
@@ -207,5 +208,48 @@ func TestGetUpStatus(t *testing.T) {
 				t.Errorf("expected up value to be %v, got %v", test.expected, status)
 			}
 		})
+	}
+}
+
+func TestInfoMetricsAreGauges(t *testing.T) {
+	t.Parallel()
+
+	collector := NewNodeinfoCollector([]logstash_client.Client{&mockClient{}})
+	ch := make(chan prometheus.Metric)
+	go func() {
+		if err := collector.Collect(context.Background(), ch); err != nil {
+			t.Errorf("expected no error, got %v", err)
+		}
+		close(ch)
+	}()
+
+	// Metrics with a constant value of 1 that carry information in their
+	// labels are gauges by Prometheus convention
+	infoMetrics := map[string]bool{"logstash_info_node": false, "logstash_info_build": false, "logstash_info_status": false}
+	for metric := range ch {
+		name, err := prometheus_helper.ExtractFqName(metric.Desc().String())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, isInfo := infoMetrics[name]; !isInfo {
+			continue
+		}
+		infoMetrics[name] = true
+
+		var written dto.Metric
+		if err := metric.Write(&written); err != nil {
+			t.Fatal(err)
+		}
+		if written.GetGauge() == nil {
+			t.Errorf("expected %s to be a gauge", name)
+		}
+		if value := written.GetGauge().GetValue(); value != 1 {
+			t.Errorf("expected %s to be 1, got %v", name, value)
+		}
+	}
+	for name, found := range infoMetrics {
+		if !found {
+			t.Errorf("expected %s to be collected", name)
+		}
 	}
 }

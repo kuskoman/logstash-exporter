@@ -49,6 +49,7 @@ in `harness/`.
 | `pods_test.go` | Pod discovery with default settings, `$(pod_ip)`, pod lifecycle, namespaces, static instances next to discovered ones |
 | `services_test.go` | Service discovery and removal |
 | `annotations_test.go` | Credentials from annotations and custom annotation names |
+| `reload_test.go` | Hot reload in controller mode: discovered pods are kept, new Kubernetes settings apply, disabling Kubernetes stops discovery |
 | `shutdown_test.go` | Graceful shutdown of the controller |
 
 ### `contract/`

@@ -2,6 +2,7 @@ package exporter
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -35,6 +36,19 @@ func TestInvalidConfiguration(t *testing.T) {
 		}
 		if !strings.Contains(result.Output, "yaml") {
 			t.Errorf("expected a YAML error, got:\n%s", result.Output)
+		}
+	})
+
+	t.Run("kubernetes_discovery_without_the_controller_fails", func(t *testing.T) {
+		t.Parallel()
+
+		configPath := harness.WriteConfigFile(t, "kubernetes:\n  enabled: true\n")
+		result := harness.RunExporter(t, cliTimeout, "-config", configPath)
+		if result.ExitCode != 1 {
+			t.Errorf("expected exit code 1, got %d", result.ExitCode)
+		}
+		if !strings.Contains(result.Output, "logstash-exporter-controller") {
+			t.Errorf("expected the error to point to the controller, got:\n%s", result.Output)
 		}
 	})
 
@@ -83,17 +97,29 @@ func TestConfigurationSources(t *testing.T) {
 		exporter.WaitForInstances(1)
 	})
 
-	t.Run("deprecated_servers_key_still_works", func(t *testing.T) {
+	t.Run("removed_keys_are_ignored", func(t *testing.T) {
 		t.Parallel()
 
 		mockLogstash := harness.NewMockLogstashServer(t)
-		exporter := harness.StartExporter(t, harness.NewConfigBuilder().
-			AddInstance(mockLogstash.URL()).
-			UseLegacyServersKey())
+		configPath := filepath.Join(t.TempDir(), "config.yml")
 
-		exporter.WaitForInstances(1)
-		if !strings.Contains(exporter.Logs(), "deprecated") {
-			t.Error("expected a deprecation warning for the servers key")
+		// servers and httpTimeout were removed before v2.0.0. Configurations
+		// that still set them must load, without applying them.
+		exporter := harness.StartExporterWithConfigFile(t, configPath, func(port int) {
+			config := harness.NewConfigBuilder().AddInstance(mockLogstash.URL()).WithServerPort(port).Build()
+			config = strings.Replace(config, "logstash:\n", "logstash:\n  servers:\n  - url: http://removed:9600\n  httpTimeout: 1ms\n", 1)
+			if err := os.WriteFile(configPath, []byte(config), 0644); err != nil {
+				t.Fatal(err)
+			}
+		})
+
+		metrics := exporter.WaitForInstances(1)
+		up, err := metrics.Value("logstash_info_up", map[string]string{"instance_name": harness.InstanceName(mockLogstash.URL())})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if up != 1 {
+			t.Error("expected the instance to be scraped with the default timeout, not the removed httpTimeout")
 		}
 	})
 

@@ -7,7 +7,6 @@ import (
 	"sync"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
@@ -22,10 +21,8 @@ type Controller struct {
 	client           kubernetes.Interface
 	config           config.KubernetesConfig
 	collectorMgr     *collector_manager.CollectorManager
-	stopCh           chan struct{}
 	mu               sync.Mutex
 	resourceHandlers map[string]ResourceHandler
-	runningWorker    bool
 }
 
 // NewController creates a new Kubernetes controller
@@ -59,7 +56,6 @@ func NewController(kubeConfig config.KubernetesConfig, collectorMgr *collector_m
 		client:           client,
 		config:           kubeConfig,
 		collectorMgr:     collectorMgr,
-		stopCh:           make(chan struct{}),
 		resourceHandlers: make(map[string]ResourceHandler),
 	}
 
@@ -100,12 +96,6 @@ func (c *Controller) Start(ctx context.Context) error {
 		}
 	}
 
-	// Start the worker
-	if !c.runningWorker {
-		c.runningWorker = true
-		go wait.Until(c.worker, c.config.ScrapeInterval, c.stopCh)
-	}
-
 	return nil
 }
 
@@ -124,14 +114,5 @@ func (c *Controller) Stop(ctx context.Context) error {
 		handler.Stop()
 	}
 
-	close(c.stopCh)
 	return nil
-}
-
-// worker performs periodic reconciliation
-func (c *Controller) worker() {
-	slog.Debug("kubernetes controller worker running")
-
-	// Worker is now just a heartbeat since each resource handler
-	// manages its own resources
 }

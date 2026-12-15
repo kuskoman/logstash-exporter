@@ -44,24 +44,15 @@ logstash:
         ## @param logstash.kubernetes.resources.pods.enabled Enable pod monitoring
         ##
         enabled: true
-        ## @param logstash.kubernetes.resources.pods.annotationPrefix Prefix for pod annotations
-        ##
-        annotationPrefix: "logstash-exporter.io"
       ## @section Service monitoring configuration
       ##
       services:
         ## @param logstash.kubernetes.resources.services.enabled Enable service monitoring
         ##
         enabled: false
-        ## @param logstash.kubernetes.resources.services.annotationPrefix Prefix for service annotations
-        ##
-        annotationPrefix: "logstash-exporter.io"
     ## @param logstash.kubernetes.resyncPeriod Resync period for the controller cache
     ##
     resyncPeriod: 10m
-    ## @param logstash.kubernetes.scrapeInterval Interval to scrape logstash instances
-    ##
-    scrapeInterval: 15s
     ## @param logstash.kubernetes.logstashURLAnnotation Annotation containing logstash URL
     ##
     logstashURLAnnotation: "logstash-exporter.io/url"
@@ -84,25 +75,12 @@ customConfig:
   config: |
     logstash:
       instances:
-        - "http://logstash:9600"
-      server:
-        host: "0.0.0.0"
-        port: 9198
-      logging:
-        level: "info"
-      kubernetes:
-        enabled: false
-        namespaces: []
-        resources:
-          pods:
-            enabled: true
-            annotationPrefix: "logstash-exporter.io"
-          services:
-            enabled: false
-            annotationPrefix: "logstash-exporter.io"
-        resyncPeriod: 10m
-        scrapeInterval: 15s
-        logstashURLAnnotation: "logstash-exporter.io/url"
+        - url: "http://logstash:9600"
+    server:
+      host: "0.0.0.0"
+      port: 9198
+    logging:
+      level: "info"
 
 ## @section Image settings
 ##
