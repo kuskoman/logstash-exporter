@@ -507,6 +507,83 @@ jobs:
         run: kubectl logs -n default -l app=logstash --tail=200
         if: failure()
 
+  test-kubernetes-e2e:
+    name: Test the controller in a kind cluster
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Deploys mock Logstash pods and services in several namespaces and checks
+    # discovery, scraping and removal while pods start, restart and are
+    # deleted, see test/e2e/cluster
+    env:
+      CLUSTER_NAME: logstash-exporter-e2e
+      CONTROLLER_IMAGE: logstash-exporter-controller:e2e
+      MOCK_IMAGE: nginx:1.27-alpine
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Golang with cache
+        uses: magnetikonline/action-golang-cache@v5
+        with:
+          go-version: "^1.27"
+
+      - name: Install Helm
+        uses: azure/setup-helm@v5
+        with:
+          version: v4.3.1
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1.15.2
+        with:
+          cluster_name: ${{ env.CLUSTER_NAME }}
+          config: test/e2e/cluster/kind.yaml
+
+      - name: Build the controller image
+        run: docker build -t "$CONTROLLER_IMAGE" --build-arg VERSION=e2e --build-arg GIT_COMMIT="$GITHUB_SHA" -f Dockerfile.controller .
+
+      - name: Load the images into kind
+        run: |
+          docker pull "$MOCK_IMAGE"
+          kind load docker-image "$CONTROLLER_IMAGE" "$MOCK_IMAGE" --name "$CLUSTER_NAME"
+
+      # One controller watches all namespaces with service discovery, the
+      # other only the e2e-scoped namespace, which the tests create
+      - name: Install the controllers
+        run: |
+          common=(
+            --wait --timeout 5m
+            --set logstash.kubernetes.enabled=true
+            --set serviceAccount.enabled=true
+            --set serviceAccount.create=true
+            --set rbac.create=true
+            --set image.controllerRepository=logstash-exporter-controller
+            --set image.tag=e2e
+            --set image.pullPolicy=Never
+          )
+          helm install e2e-all ./chart "${common[@]}" \
+            --set logstash.kubernetes.resources.services.enabled=true
+          helm install e2e-scoped ./chart "${common[@]}" \
+            --set "logstash.kubernetes.namespaces={e2e-scoped}"
+
+      - name: Run the cluster tests
+        env:
+          E2E_CLUSTER: "true"
+          E2E_CONTROLLER_RELEASE: e2e-all
+          E2E_SCOPED_CONTROLLER_RELEASE: e2e-scoped
+          E2E_SCOPED_NAMESPACE: e2e-scoped
+          E2E_MOCK_IMAGE: ${{ env.MOCK_IMAGE }}
+        run: go test -v -timeout 30m ./test/e2e/cluster
+
+      - name: Print the cluster state
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl get events -A --sort-by=.lastTimestamp | tail -n 100
+
+      - name: Print the controller logs
+        if: failure()
+        run: kubectl logs -n default -l app=logstash-exporter --all-containers --prefix --tail=300
+
   create-release:
     name: Create GitHub release
     runs-on: ubuntu-24.04
@@ -525,6 +602,7 @@ jobs:
       - verify-makefile-readme
       - test-helm-integration
       - helm-unittest
+      - test-kubernetes-e2e
     if: startsWith(github.ref, 'refs/tags/')
     steps:
       - name: Checkout code

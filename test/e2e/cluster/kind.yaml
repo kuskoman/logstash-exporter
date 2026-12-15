@@ -1,0 +1,8 @@
+# kind cluster for the cluster e2e tests: the mock Logstash pods are spread
+# over two worker nodes, so the controller reaches them over the pod network
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
