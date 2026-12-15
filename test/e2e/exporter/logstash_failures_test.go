@@ -1,4 +1,4 @@
-package e2e
+package exporter
 
 import (
 	"fmt"
@@ -6,13 +6,15 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
 
 // assertInstanceUp checks the logstash_info_up value for an instance
-func assertInstanceUp(t *testing.T, metrics *Metrics, url string, expected float64) {
+func assertInstanceUp(t *testing.T, metrics *harness.Metrics, url string, expected float64) {
 	t.Helper()
 
-	value, err := metrics.Value("logstash_info_up", map[string]string{"instance_name": InstanceName(url)})
+	value, err := metrics.Value("logstash_info_up", map[string]string{"instance_name": harness.InstanceName(url)})
 	if err != nil {
 		t.Errorf("instance %s: %v", url, err)
 		return
@@ -27,35 +29,35 @@ func TestLogstashFailures(t *testing.T) {
 
 	failures := []struct {
 		name            string
-		breakInstance   func(*MockLogstashServer)
+		breakInstance   func(*harness.MockLogstashServer)
 		expectedHealthy bool
 	}{
 		{
 			name:          "unreachable",
-			breakInstance: func(m *MockLogstashServer) { m.Close() },
+			breakInstance: func(m *harness.MockLogstashServer) { m.Close() },
 		},
 		{
 			name:          "returns_http_500",
-			breakInstance: func(m *MockLogstashServer) { m.SetStatusCode(http.StatusInternalServerError) },
+			breakInstance: func(m *harness.MockLogstashServer) { m.SetStatusCode(http.StatusInternalServerError) },
 		},
 		{
 			name:          "returns_http_401",
-			breakInstance: func(m *MockLogstashServer) { m.SetStatusCode(http.StatusUnauthorized) },
+			breakInstance: func(m *harness.MockLogstashServer) { m.SetStatusCode(http.StatusUnauthorized) },
 		},
 		{
 			name: "returns_invalid_json",
-			breakInstance: func(m *MockLogstashServer) {
-				m.SetResponse(nodeInfoPath, []byte("not json"))
-				m.SetResponse(nodeStatsPath, []byte("not json"))
+			breakInstance: func(m *harness.MockLogstashServer) {
+				m.SetResponse(harness.NodeInfoPath, []byte("not json"))
+				m.SetResponse(harness.NodeStatsPath, []byte("not json"))
 			},
 			// The healthcheck only checks that Logstash answers with HTTP 200
 			expectedHealthy: true,
 		},
 		{
 			name: "returns_truncated_json",
-			breakInstance: func(m *MockLogstashServer) {
-				m.SetResponse(nodeInfoPath, []byte(`{"host": "logstash", "version": `))
-				m.SetResponse(nodeStatsPath, []byte(`{"jvm": {"threads": {`))
+			breakInstance: func(m *harness.MockLogstashServer) {
+				m.SetResponse(harness.NodeInfoPath, []byte(`{"host": "logstash", "version": `))
+				m.SetResponse(harness.NodeStatsPath, []byte(`{"jvm": {"threads": {`))
 			},
 			expectedHealthy: true,
 		},
@@ -65,11 +67,11 @@ func TestLogstashFailures(t *testing.T) {
 		t.Run(failure.name, func(t *testing.T) {
 			t.Parallel()
 
-			broken := NewMockLogstashServer(t)
-			healthy := NewMockLogstashServer(t)
+			broken := harness.NewMockLogstashServer(t)
+			healthy := harness.NewMockLogstashServer(t)
 			failure.breakInstance(broken)
 
-			exporter := StartExporter(t, NewConfigBuilder().
+			exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 				AddInstance(broken.URL()).
 				AddInstance(healthy.URL()))
 
@@ -81,7 +83,7 @@ func TestLogstashFailures(t *testing.T) {
 
 			t.Run("keeps_exporting_the_healthy_instance", func(t *testing.T) {
 				assertInstanceUp(t, metrics, healthy.URL(), 1)
-				labels := map[string]string{"instance_name": InstanceName(healthy.URL())}
+				labels := map[string]string{"instance_name": harness.InstanceName(healthy.URL())}
 				if _, err := metrics.Value("logstash_stats_jvm_threads_count", labels); err != nil {
 					t.Error(err)
 				}
@@ -101,7 +103,7 @@ func TestLogstashFailures(t *testing.T) {
 			})
 
 			t.Run("does_not_export_stats_for_the_broken_instance", func(t *testing.T) {
-				labels := map[string]string{"instance_name": InstanceName(broken.URL())}
+				labels := map[string]string{"instance_name": harness.InstanceName(broken.URL())}
 				if _, err := metrics.Value("logstash_stats_jvm_threads_count", labels); err == nil {
 					t.Error("expected no JVM stats for the broken instance")
 				}
@@ -127,10 +129,10 @@ func TestLogstashFailures(t *testing.T) {
 func TestLogstashUnavailableAtStartup(t *testing.T) {
 	t.Parallel()
 
-	mockLogstash := NewMockLogstashServer(t)
+	mockLogstash := harness.NewMockLogstashServer(t)
 	mockLogstash.SetStatusCode(http.StatusServiceUnavailable)
 
-	exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()))
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()))
 
 	t.Run("serves_metrics_while_logstash_is_down", func(t *testing.T) {
 		metrics := exporter.WaitForInstances(1)
@@ -143,8 +145,8 @@ func TestLogstashUnavailableAtStartup(t *testing.T) {
 	t.Run("recovers_when_logstash_comes_back", func(t *testing.T) {
 		mockLogstash.SetStatusCode(http.StatusOK)
 
-		metrics := exporter.WaitForMetrics(func(m *Metrics) error {
-			up, err := m.Value("logstash_info_up", map[string]string{"instance_name": InstanceName(mockLogstash.URL())})
+		metrics := exporter.WaitForMetrics(func(m *harness.Metrics) error {
+			up, err := m.Value("logstash_info_up", map[string]string{"instance_name": harness.InstanceName(mockLogstash.URL())})
 			if err != nil {
 				return err
 			}
@@ -170,14 +172,14 @@ func TestLogstashUnavailableAtStartup(t *testing.T) {
 func TestLogstashGoesDownWhileRunning(t *testing.T) {
 	t.Parallel()
 
-	mockLogstash := NewMockLogstashServer(t)
-	exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()))
+	mockLogstash := harness.NewMockLogstashServer(t)
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()))
 	assertInstanceUp(t, exporter.WaitForInstances(1), mockLogstash.URL(), 1)
 
 	mockLogstash.Close()
 
-	metrics := exporter.WaitForMetrics(func(m *Metrics) error {
-		up, err := m.Value("logstash_info_up", map[string]string{"instance_name": InstanceName(mockLogstash.URL())})
+	metrics := exporter.WaitForMetrics(func(m *harness.Metrics) error {
+		up, err := m.Value("logstash_info_up", map[string]string{"instance_name": harness.InstanceName(mockLogstash.URL())})
 		if err != nil {
 			return err
 		}
@@ -204,11 +206,11 @@ func TestSlowLogstash(t *testing.T) {
 
 	const httpTimeout = 500 * time.Millisecond
 
-	slow := NewMockLogstashServer(t)
-	fast := NewMockLogstashServer(t)
+	slow := harness.NewMockLogstashServer(t)
+	fast := harness.NewMockLogstashServer(t)
 	slow.SetDelay(10 * time.Second)
 
-	exporter := StartExporter(t, NewConfigBuilder().
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 		AddInstance(slow.URL()).
 		AddInstance(fast.URL()).
 		WithHTTPTimeout(httpTimeout.String()))

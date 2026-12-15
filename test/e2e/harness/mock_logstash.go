@@ -1,19 +1,18 @@
-package e2e
+package harness
 
 import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"sync"
 	"testing"
 	"time"
 )
 
+// Paths of the Logstash API that the exporter scrapes
 const (
-	nodeInfoPath  = "/"
-	nodeStatsPath = "/_node/stats"
+	NodeInfoPath  = "/"
+	NodeStatsPath = "/_node/stats"
 )
 
 // RecordedRequest is a request received by the mock Logstash server
@@ -61,8 +60,8 @@ func NewMockLogstashServer(t *testing.T, opts ...MockOption) *MockLogstashServer
 
 	mock := &MockLogstashServer{
 		responses: map[string][]byte{
-			nodeInfoPath:  readFixture(t, "node_info.json"),
-			nodeStatsPath: readFixture(t, "node_stats.json"),
+			NodeInfoPath:  ReadFixture(t, "node_info.json"),
+			NodeStatsPath: ReadFixture(t, "node_stats.json"),
 		},
 		statusCode: http.StatusOK,
 	}
@@ -76,16 +75,6 @@ func NewMockLogstashServer(t *testing.T, opts ...MockOption) *MockLogstashServer
 	t.Cleanup(mock.Server.Close)
 
 	return mock
-}
-
-func readFixture(t *testing.T, name string) []byte {
-	t.Helper()
-
-	data, err := os.ReadFile(filepath.Join("..", "..", "fixtures", name))
-	if err != nil {
-		t.Fatalf("failed to read fixture %s: %v", name, err)
-	}
-	return data
 }
 
 func (m *MockLogstashServer) serveHTTP(w http.ResponseWriter, r *http.Request) {

@@ -1,12 +1,8 @@
-package e2e
+package harness
 
 import (
 	"bytes"
-	"context"
-	"crypto/tls"
-	"errors"
 	"fmt"
-	"io"
 	"net"
 	"net/http"
 	"os"
@@ -20,8 +16,10 @@ import (
 )
 
 const (
-	startupTimeout  = 10 * time.Second
-	shutdownTimeout = 5 * time.Second
+	// StartupTimeout is how long the harness waits for a binary to serve HTTP
+	StartupTimeout = 10 * time.Second
+	// ShutdownTimeout is how long the harness waits for a binary to exit
+	ShutdownTimeout = 5 * time.Second
 	maxStartRetries = 3
 )
 
@@ -50,11 +48,6 @@ type exporterSettings struct {
 	// binary is the name of the binary to run, the exporter if empty
 	binary string
 }
-
-const (
-	exporterBinary   = "logstash-exporter-e2e"
-	controllerBinary = "logstash-exporter-controller-e2e"
-)
 
 // WithController runs the Kubernetes controller binary instead of the
 // exporter binary
@@ -113,7 +106,7 @@ func StartExporterWithConfigFile(t *testing.T, configPath string, writeConfig fu
 		writeConfig(port)
 
 		exporter := startProcess(t, configPath, port, settings)
-		err = exporter.waitUntilServing(startupTimeout)
+		err = exporter.WaitUntilServing()
 		if err == nil {
 			t.Cleanup(exporter.cleanup)
 			return exporter
@@ -131,6 +124,22 @@ func StartExporterWithConfigFile(t *testing.T, configPath string, writeConfig fu
 	return nil
 }
 
+// LaunchExporter starts the binary without waiting for it to serve HTTP and
+// without picking a port: the configuration must make it listen on port.
+// Without a configPath the -config flag is left out. The exporter is stopped
+// when the test ends. Most tests should use StartExporter instead.
+func LaunchExporter(t *testing.T, configPath string, port int, opts ...ExporterOption) *Exporter {
+	t.Helper()
+
+	settings := &exporterSettings{scheme: "http"}
+	for _, opt := range opts {
+		opt(settings)
+	}
+	exporter := startProcess(t, configPath, port, settings)
+	t.Cleanup(exporter.cleanup)
+	return exporter
+}
+
 func startProcess(t *testing.T, configPath string, port int, settings *exporterSettings) *Exporter {
 	t.Helper()
 
@@ -143,7 +152,7 @@ func startProcess(t *testing.T, configPath string, port int, settings *exporterS
 	if binary == "" {
 		binary = exporterBinary
 	}
-	cmd := exec.Command(binaryPath(t, binary), args...)
+	cmd := exec.Command(binaryPath(binary), args...)
 	cmd.Env = append(os.Environ(), settings.env...)
 
 	logs := &syncBuffer{}
@@ -173,22 +182,10 @@ func startProcess(t *testing.T, configPath string, port int, settings *exporterS
 	return exporter
 }
 
-func newTestHTTPClient() *http.Client {
-	return &http.Client{
-		Timeout: 5 * time.Second,
-		Transport: &http.Transport{
-			// The exporter uses a self-signed certificate in TLS tests
-			TLSClientConfig:   &tls.Config{InsecureSkipVerify: true}, //nolint:gosec
-			DisableKeepAlives: true,
-		},
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-}
-
-func (e *Exporter) waitUntilServing(timeout time.Duration) error {
-	return poll(timeout, func() error {
+// WaitUntilServing waits until the binary answers on /version, and returns
+// an error if it exits or does not answer within StartupTimeout
+func (e *Exporter) WaitUntilServing() error {
+	return poll(StartupTimeout, func() error {
 		select {
 		case <-e.exited:
 			return fmt.Errorf("exporter exited: %v", e.exitErr)
@@ -226,7 +223,7 @@ func (e *Exporter) Stop() {
 		_ = e.cmd.Process.Signal(syscall.SIGTERM)
 		select {
 		case <-e.exited:
-		case <-time.After(shutdownTimeout):
+		case <-time.After(ShutdownTimeout):
 			_ = e.cmd.Process.Kill()
 			<-e.exited
 		}
@@ -253,93 +250,6 @@ func (e *Exporter) Logs() string {
 	return e.logs.String()
 }
 
-// URL returns the URL of the given path on the exporter
-func (e *Exporter) URL(path string) string {
-	return fmt.Sprintf("%s://127.0.0.1:%d%s", e.scheme, e.Port, path)
-}
-
-// Response is a fully read HTTP response
-type Response struct {
-	StatusCode int
-	Header     http.Header
-	Body       string
-}
-
-// Get requests the given path on the exporter
-func (e *Exporter) Get(path string) (*Response, error) {
-	return e.GetWithAuth(path, "", "")
-}
-
-// GetWithAuth requests the given path using basic authentication when a
-// username is given
-func (e *Exporter) GetWithAuth(path, username, password string) (*Response, error) {
-	req, err := http.NewRequest(http.MethodGet, e.URL(path), nil)
-	if err != nil {
-		return nil, err
-	}
-	if username != "" {
-		req.SetBasicAuth(username, password)
-	}
-
-	resp, err := e.client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	return &Response{StatusCode: resp.StatusCode, Header: resp.Header, Body: string(body)}, nil
-}
-
-// Metrics fetches and parses the metrics endpoint
-func (e *Exporter) Metrics() (*Metrics, error) {
-	resp, err := e.Get("/metrics")
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("/metrics returned %d: %s", resp.StatusCode, resp.Body)
-	}
-	return ParseMetrics(resp.Body)
-}
-
-// WaitForMetrics polls the metrics endpoint until check succeeds and returns
-// the metrics that satisfied it
-func (e *Exporter) WaitForMetrics(check func(*Metrics) error) *Metrics {
-	e.t.Helper()
-
-	var result *Metrics
-	Eventually(e.t, defaultWaitTimeout, func() error {
-		metrics, err := e.Metrics()
-		if err != nil {
-			return err
-		}
-		if err := check(metrics); err != nil {
-			return err
-		}
-		result = metrics
-		return nil
-	})
-	return result
-}
-
-// WaitForInstances waits until metrics are exported for exactly the given
-// number of Logstash instances
-func (e *Exporter) WaitForInstances(count int) *Metrics {
-	e.t.Helper()
-
-	return e.WaitForMetrics(func(m *Metrics) error {
-		if instances := m.Instances(); len(instances) != count {
-			return fmt.Errorf("expected %d instances, got %d: %v", count, len(instances), instances)
-		}
-		return nil
-	})
-}
-
 // WriteConfig replaces the configuration file in place. The exporter port is
 // kept unless the builder sets a different one.
 func (e *Exporter) WriteConfig(cb *ConfigBuilder) {
@@ -351,70 +261,6 @@ func (e *Exporter) WriteConfig(cb *ConfigBuilder) {
 	if err := os.WriteFile(e.ConfigPath, []byte(cb.Build()), 0644); err != nil {
 		e.t.Fatalf("failed to write config file: %v", err)
 	}
-}
-
-// RunResult is the outcome of running the exporter to completion
-type RunResult struct {
-	ExitCode int
-	Output   string
-}
-
-// RunExporter runs the exporter binary with the given arguments until it
-// exits, and fails the test if it does not exit within the timeout
-func RunExporter(t *testing.T, timeout time.Duration, args ...string) RunResult {
-	t.Helper()
-	return runBinary(t, exporterBinary, timeout, args...)
-}
-
-// RunController runs the controller binary like RunExporter
-func RunController(t *testing.T, timeout time.Duration, args ...string) RunResult {
-	t.Helper()
-	return runBinary(t, controllerBinary, timeout, args...)
-}
-
-func runBinary(t *testing.T, name string, timeout time.Duration, args ...string) RunResult {
-	t.Helper()
-
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-
-	cmd := exec.CommandContext(ctx, binaryPath(t, name), args...)
-	output, err := cmd.CombinedOutput()
-	if ctx.Err() != nil {
-		t.Fatalf("exporter did not exit within %s\noutput:\n%s", timeout, output)
-	}
-
-	return RunResult{ExitCode: exitCode(err), Output: string(output)}
-}
-
-func exitCode(err error) int {
-	if err == nil {
-		return 0
-	}
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		return exitErr.ExitCode()
-	}
-	return -1
-}
-
-// GetBinaryPath returns the path to the exporter binary built by
-// `make e2e-prepare`
-func GetBinaryPath(t *testing.T) string {
-	t.Helper()
-	return binaryPath(t, exporterBinary)
-}
-
-// binaryPath returns the path to a binary built by `make e2e-prepare`
-func binaryPath(t *testing.T, name string) string {
-	t.Helper()
-
-	path := filepath.Join("..", "..", "test", "e2e", "bin", name)
-	if _, err := os.Stat(path); err != nil {
-		t.Fatalf("e2e binary not found at %s. Please run 'make e2e-prepare' first", path)
-	}
-
-	return path
 }
 
 // GetFreePort asks the operating system for a free TCP port. Another process

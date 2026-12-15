@@ -1,4 +1,4 @@
-package e2e
+package exporter
 
 import (
 	"crypto/tls"
@@ -9,23 +9,15 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
-
-func fixturePath(t *testing.T, parts ...string) string {
-	t.Helper()
-
-	path, err := filepath.Abs(filepath.Join(append([]string{"..", "..", "fixtures"}, parts...)...))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
 
 func TestServerBasicAuth(t *testing.T) {
 	t.Parallel()
 
-	mockLogstash := NewMockLogstashServer(t)
-	exporter := StartExporter(t, NewConfigBuilder().
+	mockLogstash := harness.NewMockLogstashServer(t)
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 		AddInstance(mockLogstash.URL()).
 		WithBasicAuthUsers(map[string]string{"prometheus": "secret"}))
 
@@ -63,7 +55,7 @@ func TestServerBasicAuth(t *testing.T) {
 	})
 
 	t.Run("serves_metrics_with_valid_credentials", func(t *testing.T) {
-		Eventually(t, defaultWaitTimeout, func() error {
+		harness.Eventually(t, harness.DefaultWaitTimeout, func() error {
 			resp, err := exporter.GetWithAuth("/metrics", "prometheus", "secret")
 			if err != nil {
 				return err
@@ -71,7 +63,7 @@ func TestServerBasicAuth(t *testing.T) {
 			if resp.StatusCode != http.StatusOK {
 				return fmt.Errorf("expected status 200, got %d", resp.StatusCode)
 			}
-			metrics, err := ParseMetrics(resp.Body)
+			metrics, err := harness.ParseMetrics(resp.Body)
 			if err != nil {
 				return err
 			}
@@ -98,18 +90,18 @@ func TestServerBasicAuth(t *testing.T) {
 func TestServerTLS(t *testing.T) {
 	t.Parallel()
 
-	mockLogstash := NewMockLogstashServer(t)
-	exporter := StartExporter(t, NewConfigBuilder().
+	mockLogstash := harness.NewMockLogstashServer(t)
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 		AddInstance(mockLogstash.URL()).
-		WithServerTLS(fixturePath(t, "https", "server.crt"), fixturePath(t, "https", "server.key")),
-		WithHTTPS())
+		WithServerTLS(harness.FixturePath("https", "server.crt"), harness.FixturePath("https", "server.key")),
+		harness.WithHTTPS())
 
 	t.Run("serves_metrics_over_https", func(t *testing.T) {
 		exporter.WaitForInstances(1)
 	})
 
 	t.Run("presents_a_certificate_signed_by_the_test_ca", func(t *testing.T) {
-		caCert, err := os.ReadFile(fixturePath(t, "https", "ca.crt"))
+		caCert, err := os.ReadFile(harness.FixturePath("https", "ca.crt"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -146,8 +138,8 @@ func TestServerTLS(t *testing.T) {
 func TestLogstashBasicAuth(t *testing.T) {
 	t.Parallel()
 
-	mockLogstash := NewMockLogstashServer(t)
-	exporter := StartExporter(t, NewConfigBuilder().AddInstanceWith(Instance{
+	mockLogstash := harness.NewMockLogstashServer(t)
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstanceWith(harness.Instance{
 		URL:      mockLogstash.URL(),
 		Username: "logstash_user",
 		Password: "logstash_password",
@@ -172,8 +164,8 @@ func TestLogstashTLS(t *testing.T) {
 	t.Run("skips_verification_when_configured", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t, WithMockTLS())
-		exporter := StartExporter(t, NewConfigBuilder().AddInstanceWith(Instance{
+		mockLogstash := harness.NewMockLogstashServer(t, harness.WithMockTLS())
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstanceWith(harness.Instance{
 			URL:                mockLogstash.URL(),
 			InsecureSkipVerify: true,
 		}))
@@ -184,14 +176,14 @@ func TestLogstashTLS(t *testing.T) {
 	t.Run("verifies_the_certificate_with_a_custom_ca", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t, WithMockTLS())
+		mockLogstash := harness.NewMockLogstashServer(t, harness.WithMockTLS())
 		caFile := filepath.Join(t.TempDir(), "ca.crt")
 		certPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: mockLogstash.Server.Certificate().Raw})
 		if err := os.WriteFile(caFile, certPEM, 0644); err != nil {
 			t.Fatal(err)
 		}
 
-		exporter := StartExporter(t, NewConfigBuilder().AddInstanceWith(Instance{
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstanceWith(harness.Instance{
 			URL:    mockLogstash.URL(),
 			CAFile: caFile,
 		}))
@@ -202,8 +194,8 @@ func TestLogstashTLS(t *testing.T) {
 	t.Run("rejects_an_untrusted_certificate", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t, WithMockTLS())
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()))
+		mockLogstash := harness.NewMockLogstashServer(t, harness.WithMockTLS())
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()))
 
 		assertInstanceUp(t, exporter.WaitForInstances(1), mockLogstash.URL(), 0)
 		if count := mockLogstash.RequestCount(""); count != 0 {

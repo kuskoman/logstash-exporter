@@ -1,4 +1,4 @@
-package e2e
+package harness
 
 import (
 	"encoding/json"
@@ -18,8 +18,9 @@ import (
 )
 
 const (
-	podsResource     = "pods"
-	servicesResource = "services"
+	// PodsResource and ServicesResource are the resources the controller watches
+	PodsResource     = "pods"
+	ServicesResource = "services"
 
 	// initialEventsEndAnnotation marks the bookmark that ends the initial
 	// events of a watch list request
@@ -66,8 +67,8 @@ func NewMockKubernetesAPI(t *testing.T) *MockKubernetesAPI {
 
 	mock := &MockKubernetesAPI{
 		objects: map[string]map[string]runtime.Object{
-			podsResource:     {},
-			servicesResource: {},
+			PodsResource:     {},
+			ServicesResource: {},
 		},
 		changed: make(chan struct{}),
 		done:    make(chan struct{}),
@@ -120,24 +121,24 @@ users:
 func (m *MockKubernetesAPI) ApplyPod(pod *corev1.Pod) {
 	pod = pod.DeepCopy()
 	pod.TypeMeta = metav1.TypeMeta{Kind: "Pod", APIVersion: "v1"}
-	m.apply(podsResource, pod)
+	m.apply(PodsResource, pod)
 }
 
 // DeletePod deletes the pod
 func (m *MockKubernetesAPI) DeletePod(namespace, name string) {
-	m.delete(podsResource, namespace, name)
+	m.delete(PodsResource, namespace, name)
 }
 
 // ApplyService creates the service, or replaces it if it exists
 func (m *MockKubernetesAPI) ApplyService(service *corev1.Service) {
 	service = service.DeepCopy()
 	service.TypeMeta = metav1.TypeMeta{Kind: "Service", APIVersion: "v1"}
-	m.apply(servicesResource, service)
+	m.apply(ServicesResource, service)
 }
 
 // DeleteService deletes the service
 func (m *MockKubernetesAPI) DeleteService(namespace, name string) {
-	m.delete(servicesResource, namespace, name)
+	m.delete(ServicesResource, namespace, name)
 }
 
 // Requests returns the requests received so far
@@ -153,7 +154,7 @@ func (m *MockKubernetesAPI) Requests() []KubernetesRequest {
 func (m *MockKubernetesAPI) WaitForWatch(t *testing.T, resource, namespace string) {
 	t.Helper()
 
-	Eventually(t, defaultWaitTimeout, func() error {
+	Eventually(t, DefaultWaitTimeout, func() error {
 		for _, request := range m.Requests() {
 			if request.Watch && request.Resource == resource && request.Namespace == namespace {
 				return nil
@@ -218,7 +219,7 @@ func (m *MockKubernetesAPI) recordEvent(eventType, resource, namespace string, o
 func (m *MockKubernetesAPI) serveResource(w http.ResponseWriter, r *http.Request) {
 	resource := r.PathValue("resource")
 	namespace := r.PathValue("namespace")
-	if resource != podsResource && resource != servicesResource {
+	if resource != PodsResource && resource != ServicesResource {
 		http.NotFound(w, r)
 		return
 	}
@@ -245,13 +246,13 @@ func (m *MockKubernetesAPI) serveList(w http.ResponseWriter, resource, namespace
 
 	var list runtime.Object
 	switch resource {
-	case podsResource:
+	case PodsResource:
 		podList := &corev1.PodList{TypeMeta: metav1.TypeMeta{Kind: "PodList", APIVersion: "v1"}, ListMeta: listMeta}
 		for _, object := range objects {
 			podList.Items = append(podList.Items, *object.(*corev1.Pod))
 		}
 		list = podList
-	case servicesResource:
+	case ServicesResource:
 		serviceList := &corev1.ServiceList{TypeMeta: metav1.TypeMeta{Kind: "ServiceList", APIVersion: "v1"}, ListMeta: listMeta}
 		for _, object := range objects {
 			serviceList.Items = append(serviceList.Items, *object.(*corev1.Service))
@@ -373,7 +374,7 @@ func bookmark(resource string, resourceVersion int) runtime.Object {
 		ResourceVersion: strconv.Itoa(resourceVersion),
 		Annotations:     map[string]string{initialEventsEndAnnotation: "true"},
 	}
-	if resource == servicesResource {
+	if resource == ServicesResource {
 		return &corev1.Service{TypeMeta: metav1.TypeMeta{Kind: "Service", APIVersion: "v1"}, ObjectMeta: meta}
 	}
 	return &corev1.Pod{TypeMeta: metav1.TypeMeta{Kind: "Pod", APIVersion: "v1"}, ObjectMeta: meta}

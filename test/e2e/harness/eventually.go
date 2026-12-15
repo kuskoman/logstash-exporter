@@ -1,4 +1,4 @@
-package e2e
+package harness
 
 import (
 	"testing"
@@ -6,7 +6,8 @@ import (
 )
 
 const (
-	defaultWaitTimeout  = 15 * time.Second
+	// DefaultWaitTimeout is how long WaitFor helpers poll before failing
+	DefaultWaitTimeout  = 15 * time.Second
 	defaultPollInterval = 100 * time.Millisecond
 )
 

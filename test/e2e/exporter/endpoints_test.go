@@ -1,17 +1,19 @@
-package e2e
+package exporter
 
 import (
 	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
+
+	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
 
 func TestEndpoints(t *testing.T) {
 	t.Parallel()
 
-	mockLogstash := NewMockLogstashServer(t)
-	exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()))
+	mockLogstash := harness.NewMockLogstashServer(t)
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()))
 
 	t.Run("healthcheck_returns_200_when_logstash_is_reachable", func(t *testing.T) {
 		resp, err := exporter.Get("/healthcheck")
@@ -81,7 +83,7 @@ func TestEndpoints(t *testing.T) {
 		if contentType := resp.Header.Get("Content-Type"); !strings.HasPrefix(contentType, "text/plain") {
 			t.Errorf("expected text/plain content type, got %q", contentType)
 		}
-		if _, err := ParseMetrics(resp.Body); err != nil {
+		if _, err := harness.ParseMetrics(resp.Body); err != nil {
 			t.Error(err)
 		}
 		if !strings.Contains(resp.Body, "# HELP logstash_info_build") || !strings.Contains(resp.Body, "# TYPE logstash_info_build") {

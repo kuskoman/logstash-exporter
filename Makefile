@@ -96,7 +96,7 @@ e2e-prepare:
 
 #: Runs e2e tests (requires e2e-prepare first)
 e2e-run:
-	go test -v -timeout 10m -parallel 4 github.com/kuskoman/logstash-exporter/test/e2e
+	go test -v -timeout 10m -parallel 4 ./test/e2e/...
 
 #: Prepares and runs e2e tests
 e2e: e2e-prepare e2e-run

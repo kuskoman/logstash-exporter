@@ -1,10 +1,12 @@
-package e2e
+package exporter
 
 import (
 	"strings"
 	"testing"
 
 	"github.com/gkampitakis/go-snaps/snaps"
+
+	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
 
 // normalizeMetrics keeps only the Logstash metrics and replaces the mock
@@ -17,7 +19,7 @@ func normalizeMetrics(text, logstashURL string) string {
 		if !strings.HasPrefix(name, "logstash_") || strings.HasPrefix(name, "logstash_exporter_") {
 			continue
 		}
-		line = strings.ReplaceAll(line, InstanceName(logstashURL), "INSTANCE_NAME")
+		line = strings.ReplaceAll(line, harness.InstanceName(logstashURL), "INSTANCE_NAME")
 		line = strings.ReplaceAll(line, logstashURL, "LOGSTASH_URL")
 		lines = append(lines, line)
 	}
@@ -27,15 +29,15 @@ func normalizeMetrics(text, logstashURL string) string {
 func TestMetricsOutput(t *testing.T) {
 	t.Parallel()
 
-	mockLogstash := NewMockLogstashServer(t)
-	exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()))
+	mockLogstash := harness.NewMockLogstashServer(t)
+	exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()))
 	exporter.WaitForInstances(1)
 
 	resp, err := exporter.Get("/metrics")
 	if err != nil {
 		t.Fatal(err)
 	}
-	metrics, err := ParseMetrics(resp.Body)
+	metrics, err := harness.ParseMetrics(resp.Body)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +46,7 @@ func TestMetricsOutput(t *testing.T) {
 		snaps.MatchSnapshot(t, normalizeMetrics(resp.Body, mockLogstash.URL()))
 	})
 
-	instance := map[string]string{"instance_name": InstanceName(mockLogstash.URL())}
+	instance := map[string]string{"instance_name": harness.InstanceName(mockLogstash.URL())}
 
 	t.Run("exports_values_from_node_stats", func(t *testing.T) {
 		expected := map[string]float64{
@@ -68,7 +70,7 @@ func TestMetricsOutput(t *testing.T) {
 
 	t.Run("exports_node_info_as_labels", func(t *testing.T) {
 		labels := map[string]string{
-			"instance_name": InstanceName(mockLogstash.URL()),
+			"instance_name": harness.InstanceName(mockLogstash.URL()),
 			"version":       "9.5.5",
 			"id":            "ec53064e-be14-4264-8f3f-10d502c84cbc",
 		}
@@ -78,12 +80,12 @@ func TestMetricsOutput(t *testing.T) {
 	})
 
 	t.Run("exports_the_pipeline_and_its_plugins", func(t *testing.T) {
-		pipeline := map[string]string{"instance_name": InstanceName(mockLogstash.URL()), "pipeline": "main"}
+		pipeline := map[string]string{"instance_name": harness.InstanceName(mockLogstash.URL()), "pipeline": "main"}
 		if _, err := metrics.Value("logstash_stats_pipeline_up", pipeline); err != nil {
 			t.Error(err)
 		}
 
-		output := map[string]string{"instance_name": InstanceName(mockLogstash.URL()), "pipeline": "main", "plugin": "elasticsearch"}
+		output := map[string]string{"instance_name": harness.InstanceName(mockLogstash.URL()), "pipeline": "main", "plugin": "elasticsearch"}
 		value, err := metrics.Value("logstash_stats_pipeline_plugin_documents_successes", output)
 		if err != nil {
 			t.Fatal(err)

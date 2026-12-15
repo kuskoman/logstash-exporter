@@ -1,4 +1,4 @@
-package e2e
+package exporter
 
 import (
 	"bufio"
@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"testing"
 	"time"
+
+	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
 
 func TestServerTimeouts(t *testing.T) {
@@ -15,8 +17,8 @@ func TestServerTimeouts(t *testing.T) {
 	t.Run("read_timeout_closes_slow_clients", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t)
-		exporter := StartExporter(t, NewConfigBuilder().
+		mockLogstash := harness.NewMockLogstashServer(t)
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 			AddInstance(mockLogstash.URL()).
 			WithServerTimeouts(1, 0))
 
@@ -50,8 +52,8 @@ func TestServerTimeouts(t *testing.T) {
 	t.Run("write_timeout_aborts_slow_responses", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t)
-		exporter := StartExporter(t, NewConfigBuilder().
+		mockLogstash := harness.NewMockLogstashServer(t)
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 			AddInstance(mockLogstash.URL()).
 			WithHTTPTimeout("5s").
 			WithServerTimeouts(0, 1))
@@ -68,8 +70,8 @@ func TestServerTimeouts(t *testing.T) {
 	t.Run("fast_requests_are_not_affected", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t)
-		exporter := StartExporter(t, NewConfigBuilder().
+		mockLogstash := harness.NewMockLogstashServer(t)
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 			AddInstance(mockLogstash.URL()).
 			WithServerTimeouts(1, 1))
 

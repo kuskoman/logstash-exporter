@@ -1,4 +1,4 @@
-package e2e
+package exporter
 
 import (
 	"fmt"
@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
 
 // reloadSettleTime is how long tests wait to make sure a change that should
@@ -21,18 +23,18 @@ func TestConfigReload(t *testing.T) {
 	t.Run("adding_an_instance_starts_scraping_it", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash1 := NewMockLogstashServer(t)
-		mockLogstash2 := NewMockLogstashServer(t)
+		mockLogstash1 := harness.NewMockLogstashServer(t)
+		mockLogstash2 := harness.NewMockLogstashServer(t)
 
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash1.URL()), WithWatch())
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash1.URL()), harness.WithWatch())
 		exporter.WaitForInstances(1)
 
-		exporter.WriteConfig(NewConfigBuilder().
+		exporter.WriteConfig(harness.NewConfigBuilder().
 			AddInstance(mockLogstash1.URL()).
 			AddInstance(mockLogstash2.URL()))
 
 		exporter.WaitForInstances(2)
-		if mockLogstash2.RequestCount(nodeStatsPath) == 0 {
+		if mockLogstash2.RequestCount(harness.NodeStatsPath) == 0 {
 			t.Error("expected the new instance to be queried after reload")
 		}
 	})
@@ -40,15 +42,15 @@ func TestConfigReload(t *testing.T) {
 	t.Run("removing_an_instance_stops_scraping_it", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash1 := NewMockLogstashServer(t)
-		mockLogstash2 := NewMockLogstashServer(t)
+		mockLogstash1 := harness.NewMockLogstashServer(t)
+		mockLogstash2 := harness.NewMockLogstashServer(t)
 
-		exporter := StartExporter(t, NewConfigBuilder().
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().
 			AddInstance(mockLogstash1.URL()).
-			AddInstance(mockLogstash2.URL()), WithWatch())
+			AddInstance(mockLogstash2.URL()), harness.WithWatch())
 		exporter.WaitForInstances(2)
 
-		exporter.WriteConfig(NewConfigBuilder().AddInstance(mockLogstash1.URL()))
+		exporter.WriteConfig(harness.NewConfigBuilder().AddInstance(mockLogstash1.URL()))
 		exporter.WaitForInstances(1)
 
 		mockLogstash2.ResetRequests()
@@ -63,17 +65,17 @@ func TestConfigReload(t *testing.T) {
 	t.Run("changing_the_port_moves_the_server", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t)
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()), WithWatch())
+		mockLogstash := harness.NewMockLogstashServer(t)
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()), harness.WithWatch())
 		exporter.WaitForInstances(1)
 
 		oldPort := exporter.Port
-		newPort, err := GetFreePort()
+		newPort, err := harness.GetFreePort()
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		exporter.WriteConfig(NewConfigBuilder().AddInstance(mockLogstash.URL()).WithServerPort(newPort))
+		exporter.WriteConfig(harness.NewConfigBuilder().AddInstance(mockLogstash.URL()).WithServerPort(newPort))
 		exporter.Port = newPort
 		exporter.WaitForInstances(1)
 
@@ -86,40 +88,40 @@ func TestConfigReload(t *testing.T) {
 	t.Run("invalid_config_keeps_the_previous_configuration", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t)
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()), WithWatch())
+		mockLogstash := harness.NewMockLogstashServer(t)
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()), harness.WithWatch())
 		exporter.WaitForInstances(1)
 
 		writeFile(t, exporter.ConfigPath, "logstash: [this is not valid")
 
-		assertKeepsServing(t, exporter, InstanceName(mockLogstash.URL()))
+		assertKeepsServing(t, exporter, harness.InstanceName(mockLogstash.URL()))
 	})
 
 	t.Run("empty_config_keeps_the_previous_configuration", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t)
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()), WithWatch())
+		mockLogstash := harness.NewMockLogstashServer(t)
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()), harness.WithWatch())
 		exporter.WaitForInstances(1)
 
 		writeFile(t, exporter.ConfigPath, "")
 
-		assertKeepsServing(t, exporter, InstanceName(mockLogstash.URL()))
+		assertKeepsServing(t, exporter, harness.InstanceName(mockLogstash.URL()))
 	})
 
 	t.Run("valid_config_after_an_invalid_one_is_applied", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash1 := NewMockLogstashServer(t)
-		mockLogstash2 := NewMockLogstashServer(t)
+		mockLogstash1 := harness.NewMockLogstashServer(t)
+		mockLogstash2 := harness.NewMockLogstashServer(t)
 
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash1.URL()), WithWatch())
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash1.URL()), harness.WithWatch())
 		exporter.WaitForInstances(1)
 
 		writeFile(t, exporter.ConfigPath, "logstash: [this is not valid")
 		time.Sleep(reloadSettleTime)
 
-		exporter.WriteConfig(NewConfigBuilder().
+		exporter.WriteConfig(harness.NewConfigBuilder().
 			AddInstance(mockLogstash1.URL()).
 			AddInstance(mockLogstash2.URL()))
 		exporter.WaitForInstances(2)
@@ -128,8 +130,8 @@ func TestConfigReload(t *testing.T) {
 	t.Run("unchanged_content_does_not_restart_the_server", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash := NewMockLogstashServer(t)
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash.URL()), WithWatch())
+		mockLogstash := harness.NewMockLogstashServer(t)
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash.URL()), harness.WithWatch())
 		exporter.WaitForInstances(1)
 
 		content, err := os.ReadFile(exporter.ConfigPath)
@@ -147,15 +149,15 @@ func TestConfigReload(t *testing.T) {
 	t.Run("atomic_save_by_rename_is_detected", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash1 := NewMockLogstashServer(t)
-		mockLogstash2 := NewMockLogstashServer(t)
+		mockLogstash1 := harness.NewMockLogstashServer(t)
+		mockLogstash2 := harness.NewMockLogstashServer(t)
 
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash1.URL()), WithWatch())
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash1.URL()), harness.WithWatch())
 		exporter.WaitForInstances(1)
 
 		// Editors like vim and most config management tools write a
 		// temporary file and rename it over the original.
-		cb := NewConfigBuilder().
+		cb := harness.NewConfigBuilder().
 			AddInstance(mockLogstash1.URL()).
 			AddInstance(mockLogstash2.URL()).
 			WithServerPort(exporter.Port)
@@ -171,8 +173,8 @@ func TestConfigReload(t *testing.T) {
 	t.Run("kubernetes_configmap_update_is_detected", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash1 := NewMockLogstashServer(t)
-		mockLogstash2 := NewMockLogstashServer(t)
+		mockLogstash1 := harness.NewMockLogstashServer(t)
+		mockLogstash2 := harness.NewMockLogstashServer(t)
 
 		// Kubernetes mounts a ConfigMap as a directory where config.yml is a
 		// symlink to ..data/config.yml, and ..data is a symlink to a
@@ -180,20 +182,20 @@ func TestConfigReload(t *testing.T) {
 		// directory and atomically swaps the ..data symlink.
 		configMapDir := t.TempDir()
 		writeConfigMapVersion(t, configMapDir, "..2026_01_01_00_00_00.000000001",
-			NewConfigBuilder().AddInstance(mockLogstash1.URL()))
+			harness.NewConfigBuilder().AddInstance(mockLogstash1.URL()))
 		if err := os.Symlink(filepath.Join("..data", "config.yml"), filepath.Join(configMapDir, "config.yml")); err != nil {
 			t.Fatal(err)
 		}
 
-		exporter := StartExporterWithConfigFile(t, filepath.Join(configMapDir, "config.yml"),
+		exporter := harness.StartExporterWithConfigFile(t, filepath.Join(configMapDir, "config.yml"),
 			func(port int) {
 				writeConfigMapVersion(t, configMapDir, "..2026_01_01_00_00_00.000000001",
-					NewConfigBuilder().AddInstance(mockLogstash1.URL()).WithServerPort(port))
-			}, WithWatch())
+					harness.NewConfigBuilder().AddInstance(mockLogstash1.URL()).WithServerPort(port))
+			}, harness.WithWatch())
 		exporter.WaitForInstances(1)
 
 		writeConfigMapVersion(t, configMapDir, "..2026_01_01_00_01_00.000000002",
-			NewConfigBuilder().
+			harness.NewConfigBuilder().
 				AddInstance(mockLogstash1.URL()).
 				AddInstance(mockLogstash2.URL()).
 				WithServerPort(exporter.Port))
@@ -204,17 +206,17 @@ func TestConfigReload(t *testing.T) {
 	t.Run("reload_is_ignored_without_the_watch_flag", func(t *testing.T) {
 		t.Parallel()
 
-		mockLogstash1 := NewMockLogstashServer(t)
-		mockLogstash2 := NewMockLogstashServer(t)
+		mockLogstash1 := harness.NewMockLogstashServer(t)
+		mockLogstash2 := harness.NewMockLogstashServer(t)
 
-		exporter := StartExporter(t, NewConfigBuilder().AddInstance(mockLogstash1.URL()))
+		exporter := harness.StartExporter(t, harness.NewConfigBuilder().AddInstance(mockLogstash1.URL()))
 		exporter.WaitForInstances(1)
 
-		exporter.WriteConfig(NewConfigBuilder().
+		exporter.WriteConfig(harness.NewConfigBuilder().
 			AddInstance(mockLogstash1.URL()).
 			AddInstance(mockLogstash2.URL()))
 
-		Consistently(t, reloadSettleTime, func() error {
+		harness.Consistently(t, reloadSettleTime, func() error {
 			metrics, err := exporter.Metrics()
 			if err != nil {
 				return err
@@ -229,10 +231,10 @@ func TestConfigReload(t *testing.T) {
 
 // assertKeepsServing checks that the exporter keeps serving metrics for the
 // given instance and stays on its port
-func assertKeepsServing(t *testing.T, exporter *Exporter, instance string) {
+func assertKeepsServing(t *testing.T, exporter *harness.Exporter, instance string) {
 	t.Helper()
 
-	Consistently(t, reloadSettleTime, func() error {
+	harness.Consistently(t, reloadSettleTime, func() error {
 		resp, err := exporter.Get("/metrics")
 		if err != nil {
 			return err
@@ -240,7 +242,7 @@ func assertKeepsServing(t *testing.T, exporter *Exporter, instance string) {
 		if resp.StatusCode != http.StatusOK {
 			return fmt.Errorf("/metrics returned %d", resp.StatusCode)
 		}
-		metrics, err := ParseMetrics(resp.Body)
+		metrics, err := harness.ParseMetrics(resp.Body)
 		if err != nil {
 			return err
 		}
@@ -261,7 +263,7 @@ func writeFile(t *testing.T, path, content string) {
 
 // writeConfigMapVersion writes config.yml into a new timestamped directory and
 // atomically points ..data at it, the way the kubelet updates ConfigMaps
-func writeConfigMapVersion(t *testing.T, configMapDir, version string, cb *ConfigBuilder) {
+func writeConfigMapVersion(t *testing.T, configMapDir, version string, cb *harness.ConfigBuilder) {
 	t.Helper()
 
 	versionDir := filepath.Join(configMapDir, version)
