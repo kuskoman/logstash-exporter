@@ -3,7 +3,7 @@
 Guidance for AI coding agents and human contributors working on logstash-exporter.
 It complements [CONTRIBUTING.md](./CONTRIBUTING.md) and [docs/TESTING-STANDARDS.md](./docs/TESTING-STANDARDS.md).
 
-> The roadmap below reflects the state of `master` in October 2026. Update it as items are done.
+> The roadmap below reflects the state of `master` in December 2026. Update it as items are done.
 
 ## Project overview
 
@@ -93,6 +93,9 @@ CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-description
 - Avoid package-level side effects and global state. Register collectors through an injected
   `prometheus.Registerer`. The default registry is only used in production wiring.
 - Keep behaviour for existing users: config keys that are removed must still load (unknown keys are ignored).
+- Configuration keys are snake_case (`http_timeout`, `tls_server_config`). Do not add deprecated
+  aliases for renamed or removed keys: list them in the "Migration" section of `README.md` instead.
+  After v2.0.0, renaming or removing a key is a breaking change.
 
 ### Tests
 
@@ -116,7 +119,10 @@ CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-description
   snapshot and the public interface snapshot, and mention it in the release notes.
   `TestDocumentation` in `test/e2e/contract` fails when the README table or `metric_names.txt` do not
   match the exported metrics.
-- Renaming or removing a metric after v2.0.0 is a breaking change.
+- Renaming or removing a metric, or changing its type, after v2.0.0 is a breaking change.
+- Use a counter for totals that Logstash reports since it started (events, durations in
+  milliseconds, failures), and a gauge for current values, rates and info metrics (a constant `1`
+  with the information in labels). The metric types are pinned in the public interface snapshot.
 - There is no official Grafana dashboard for v2. Community dashboards are welcome, but metric
   changes do not need to keep any dashboard in sync.
 
@@ -124,6 +130,9 @@ CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-description
 
 - After changing `chart/values.yaml`, regenerate `chart/README.md` and `chart/schema.json` with
   `make helm-readme`, and add tests in `chart/tests`.
+- Chart values are camelCase, as usual for Helm, while the exporter configuration is snake_case.
+  `logstash-exporter.kubernetesConfig` in `chart/templates/_helpers.tpl` renames the
+  `logstash.kubernetes` values; add a new Kubernetes setting with two words to its mapping.
 - Changes that affect existing installations (resource names, defaults) must be called out in the
   release notes.
 
@@ -151,17 +160,19 @@ are what remains before v2 can be recommended over v1.
 
 ### Blockers for v2.0.0
 
-- [ ] **Kubernetes controller is production-ready.** It is part of v2.0.0, so it needs:
+- [x] **Kubernetes controller is production-ready.** It is part of v2.0.0, so it needs:
   - [x] Unit tests for `internal/k8s_controller` (currently 0% coverage), e.g. with
         `k8s.io/client-go/kubernetes/fake`: pod and service add, update and delete, annotation
         parsing, `$(pod_ip)` substitution, namespace filtering, non-running pods.
   - [x] Investigate and fix #455 (annotated Logstash ignored).
-  - [ ] Keep the kind CI check (`scripts/verify_k8s_controller.sh`) green, and extend it to cover
+  - [x] Keep the kind CI check (`scripts/verify_k8s_controller.sh`) green, and extend it to cover
         pod removal and service discovery.
+  - [x] End-to-end tests of the controller binary against a mock Kubernetes API
+        (`test/e2e/controller`), including hot reload.
   - [x] Decide what happens to the static `logstash.instances` defaults in controller mode, where
         the default `http://localhost:9600` instance is scraped as well.
 - [x] **Build info is empty (#502).** `logstash_exporter_build_info` reads
-      `github.com/prometheus/common/version`, but the build only sets `pkg/config.Version` and
+      `github.com/prometheus/common/version`, but the build only sets `internal/config.Version` and
       `GitCommit`. Set the `prometheus/common/version` variables in the `Makefile` and
       `Dockerfile` ldflags, and add an e2e test that checks the labels.
 - [x] **Chart and image versions are out of sync (#493).** The chart is published on every push
@@ -174,7 +185,16 @@ are what remains before v2 can be recommended over v1.
       pull requests: run it on a schedule, on manual dispatch and before releases.
 - [ ] **Freeze the public interface.** Breaking changes are still allowed before v2.0.0, so this is
       the last chance to rename metrics, labels, config keys, chart values and chart resource names.
-      Afterwards they are frozen until v3.
+      Afterwards they are frozen until v3. `TestPublicInterface` in `test/e2e/contract` pins the
+      flags, configuration keys, endpoints and metrics.
+  - [x] Move the Go packages from `pkg/` to `internal/`: there is no Go API to freeze.
+  - [x] Metric types: counters for totals, gauges for current values and info metrics.
+  - [x] Configuration keys are snake_case. The deprecated `servers` key and the camelCase keys of
+        the pre-releases were removed, and so were `kubernetes.scrape_interval` and
+        `kubernetes.resources.*.annotation_prefix`, which had no effect.
+  - [x] The exporter binary rejects `kubernetes.enabled: true` instead of scraping nothing.
+  - [x] Unknown paths redirect to `/metrics`. This is intentional and stays.
+  - [ ] Review the chart values and the chart resource names.
 - [ ] **Release v2.0.0 (#519)**, update the README (remove "V2 is in beta") and the migration guide.
 - [x] **Clarify the Grafana dashboard in the README.** The "Grafana Dashboard" section links a
       community dashboard built for v1 metrics. State that it is community-maintained and that v2
@@ -199,12 +219,16 @@ are what remains before v2 can be recommended over v1.
 - [x] Remove the `ndeloof/install-compose-action` legacy wrapper and use `docker compose`.
 - [x] Replace the 8.15.2 fixtures in `fixtures/` with responses captured from Logstash 9.5.5.
 - [x] Format the files `gofmt -l` reports and add a format check to the lint job.
-- [x] Raise coverage in `pkg/config` (56% → 100%), `pkg/collector_manager` (65% → 90%) and
+- [x] Raise coverage in `internal/config` (56% → 100%), `internal/collector_manager` (65% → 90%) and
       `internal/fetcher/logstash_client` (67% → 95%). `internal/file_utils` (61%) only contains
       helpers for other tests, so its remaining lines (`t.Fatalf` branches) are not worth covering.
 
 ### Later
 
+- [ ] Keep the discovered instances across a hot reload in controller mode. A reload restarts the
+      controller with a new collector manager, so until the controller has listed the cluster again,
+      scrapes can miss the discovered instances. Keeping one collector manager and only replacing
+      the static instances would avoid the gap.
 - [x] Export the plugin-level flow metrics (`worker_utilization`, `worker_millis_per_event`),
       see the TODO in `internal/collectors/nodestats/pipeline_subcollector.go`.
 - [x] Export the per-pipeline settings that Logstash 9 reports in the node stats
