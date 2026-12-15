@@ -90,7 +90,7 @@ test-coverage:
 	go test -race -coverprofile=coverage.out $$(go list ./... | grep -v '/test/e2e')
 	go tool cover -html=coverage.out
 
-#: Builds binary for e2e tests
+#: Builds the exporter and controller binaries for e2e tests
 e2e-prepare:
 	./scripts/build_e2e_binary.sh
 

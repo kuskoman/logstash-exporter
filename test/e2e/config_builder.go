@@ -30,6 +30,19 @@ type ConfigBuilder struct {
 	tlsKeyFile     string
 	readTimeout    int
 	writeTimeout   int
+	kubernetes     *Kubernetes
+}
+
+// Kubernetes is the controller configuration. Empty fields are left out of
+// the configuration file, so the exporter uses its defaults.
+type Kubernetes struct {
+	KubeConfig         string
+	Namespaces         []string
+	Pods               *bool
+	Services           *bool
+	URLAnnotation      string
+	UsernameAnnotation string
+	PasswordAnnotation string
 }
 
 // NewConfigBuilder creates a ConfigBuilder with test-friendly defaults
@@ -92,6 +105,12 @@ func (cb *ConfigBuilder) WithServerTLS(certFile, keyFile string) *ConfigBuilder 
 func (cb *ConfigBuilder) WithServerTimeouts(readTimeout, writeTimeout int) *ConfigBuilder {
 	cb.readTimeout = readTimeout
 	cb.writeTimeout = writeTimeout
+	return cb
+}
+
+// WithKubernetes enables the Kubernetes controller
+func (cb *ConfigBuilder) WithKubernetes(kubernetes Kubernetes) *ConfigBuilder {
+	cb.kubernetes = &kubernetes
 	return cb
 }
 
@@ -161,11 +180,45 @@ func (cb *ConfigBuilder) Build() string {
 		}},
 	}
 
+	if cb.kubernetes != nil {
+		config = append(config, yaml.MapItem{Key: "kubernetes", Value: cb.kubernetes.build()})
+	}
+
 	out, err := yaml.Marshal(config)
 	if err != nil {
 		panic(err)
 	}
 	return string(out)
+}
+
+func (k *Kubernetes) build() yaml.MapSlice {
+	section := yaml.MapSlice{{Key: "enabled", Value: true}}
+	if k.KubeConfig != "" {
+		section = append(section, yaml.MapItem{Key: "kubeConfig", Value: k.KubeConfig})
+	}
+	if len(k.Namespaces) > 0 {
+		section = append(section, yaml.MapItem{Key: "namespaces", Value: k.Namespaces})
+	}
+	resources := yaml.MapSlice{}
+	if k.Pods != nil {
+		resources = append(resources, yaml.MapItem{Key: "pods", Value: yaml.MapSlice{{Key: "enabled", Value: *k.Pods}}})
+	}
+	if k.Services != nil {
+		resources = append(resources, yaml.MapItem{Key: "services", Value: yaml.MapSlice{{Key: "enabled", Value: *k.Services}}})
+	}
+	if len(resources) > 0 {
+		section = append(section, yaml.MapItem{Key: "resources", Value: resources})
+	}
+	for _, annotation := range []struct{ key, value string }{
+		{"logstashURLAnnotation", k.URLAnnotation},
+		{"logstashUsernameAnnotation", k.UsernameAnnotation},
+		{"logstashPasswordAnnotation", k.PasswordAnnotation},
+	} {
+		if annotation.value != "" {
+			section = append(section, yaml.MapItem{Key: annotation.key, Value: annotation.value})
+		}
+	}
+	return section
 }
 
 // WriteConfigFile writes content to a new config file in a temporary

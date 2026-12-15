@@ -273,7 +273,7 @@ See more in the [Migration](#migration) section.
 - `make clean`: Deletes all binary executables in the out directory.
 - `make test`: Runs all unit tests (excludes e2e tests).
 - `make test-coverage`: Displays test coverage report (excludes e2e tests).
-- `make e2e-prepare`: Builds binary for e2e tests.
+- `make e2e-prepare`: Builds the exporter and controller binaries for e2e tests.
 - `make e2e-run`: Runs e2e tests (requires e2e-prepare first).
 - `make e2e`: Prepares and runs e2e tests.
 - `make e2e-clean`: Cleans e2e test artifacts.

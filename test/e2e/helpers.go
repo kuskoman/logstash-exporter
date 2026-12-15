@@ -47,6 +47,18 @@ type exporterSettings struct {
 	args   []string
 	env    []string
 	scheme string
+	binary string
+}
+
+const (
+	exporterBinary   = "logstash-exporter-e2e"
+	controllerBinary = "logstash-exporter-controller-e2e"
+)
+
+// WithController runs the Kubernetes controller binary instead of the
+// exporter binary
+func WithController() ExporterOption {
+	return func(s *exporterSettings) { s.binary = controllerBinary }
 }
 
 // WithWatch enables configuration hot reload
@@ -86,7 +98,7 @@ func StartExporter(t *testing.T, cb *ConfigBuilder, opts ...ExporterOption) *Exp
 func StartExporterWithConfigFile(t *testing.T, configPath string, writeConfig func(port int), opts ...ExporterOption) *Exporter {
 	t.Helper()
 
-	settings := &exporterSettings{scheme: "http"}
+	settings := &exporterSettings{scheme: "http", binary: exporterBinary}
 	for _, opt := range opts {
 		opt(settings)
 	}
@@ -126,7 +138,7 @@ func startProcess(t *testing.T, configPath string, port int, settings *exporterS
 		args = append(args, "-config", configPath)
 	}
 	args = append(args, settings.args...)
-	cmd := exec.Command(GetBinaryPath(t), args...)
+	cmd := exec.Command(binaryPath(t, settings.binary), args...)
 	cmd.Env = append(os.Environ(), settings.env...)
 
 	logs := &syncBuffer{}
@@ -374,13 +386,19 @@ func exitCode(err error) int {
 // `make e2e-prepare`
 func GetBinaryPath(t *testing.T) string {
 	t.Helper()
+	return binaryPath(t, exporterBinary)
+}
 
-	binaryPath := filepath.Join("..", "..", "test", "e2e", "bin", "logstash-exporter-e2e")
-	if _, err := os.Stat(binaryPath); err != nil {
-		t.Fatalf("e2e binary not found at %s. Please run 'make e2e-prepare' first", binaryPath)
+// binaryPath returns the path to a binary built by `make e2e-prepare`
+func binaryPath(t *testing.T, name string) string {
+	t.Helper()
+
+	path := filepath.Join("..", "..", "test", "e2e", "bin", name)
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("e2e binary not found at %s. Please run 'make e2e-prepare' first", path)
 	}
 
-	return binaryPath
+	return path
 }
 
 // GetFreePort asks the operating system for a free TCP port. Another process

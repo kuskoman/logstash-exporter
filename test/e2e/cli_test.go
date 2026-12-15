@@ -200,12 +200,14 @@ func TestGracefulShutdown(t *testing.T) {
 	}
 }
 
-// Ensure the binary exists before running long tests that only shell out
+// Ensure the binaries exist before running long tests that only shell out
 func TestMain(m *testing.M) {
-	binaryPath := filepath.Join("..", "..", "test", "e2e", "bin", "logstash-exporter-e2e")
-	if _, err := os.Stat(binaryPath); err != nil {
-		fmt.Fprintf(os.Stderr, "e2e binary not found at %s. Please run 'make e2e-prepare' first\n", binaryPath)
-		os.Exit(1)
+	for _, name := range []string{exporterBinary, controllerBinary} {
+		binaryPath := filepath.Join("..", "..", "test", "e2e", "bin", name)
+		if _, err := os.Stat(binaryPath); err != nil {
+			fmt.Fprintf(os.Stderr, "e2e binary not found at %s. Please run 'make e2e-prepare' first\n", binaryPath)
+			os.Exit(1)
+		}
 	}
 	os.Exit(m.Run())
 }
