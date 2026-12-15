@@ -28,11 +28,8 @@ logging.format: string
 kubernetes.enabled: bool
 kubernetes.namespaces: list of string
 kubernetes.resources.pods.enabled: bool
-kubernetes.resources.pods.annotation_prefix: string
 kubernetes.resources.services.enabled: bool
-kubernetes.resources.services.annotation_prefix: string
 kubernetes.resync_period: duration
-kubernetes.scrape_interval: duration
 kubernetes.logstash_url_annotation: string
 kubernetes.logstash_username_annotation: string
 kubernetes.logstash_password_annotation: string

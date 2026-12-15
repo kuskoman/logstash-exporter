@@ -8,9 +8,6 @@ import (
 type ResourceConfig struct {
 	// Enable monitoring this resource type
 	Enabled bool `yaml:"enabled"`
-
-	// AnnotationPrefix is the prefix used for annotations that the controller will watch
-	AnnotationPrefix string `yaml:"annotation_prefix"`
 }
 
 // KubernetesConfig holds configuration for the Kubernetes controller
@@ -33,9 +30,6 @@ type KubernetesConfig struct {
 	// ResyncPeriod is the period for resynchronizing the cache
 	ResyncPeriod time.Duration `yaml:"resync_period"`
 
-	// ScrapeInterval is the interval at which logstash instances will be scraped
-	ScrapeInterval time.Duration `yaml:"scrape_interval"`
-
 	// LogstashURLAnnotation is the annotation that contains the URL of the logstash instance
 	LogstashURLAnnotation string `yaml:"logstash_url_annotation"`
 
@@ -54,22 +48,14 @@ func DefaultKubernetesConfig() KubernetesConfig {
 	config := KubernetesConfig{
 		Enabled:                    false,
 		ResyncPeriod:               10 * time.Minute,
-		ScrapeInterval:             15 * time.Second,
 		LogstashURLAnnotation:      "logstash-exporter.io/url",
 		LogstashUsernameAnnotation: "logstash-exporter.io/username",
 		LogstashPasswordAnnotation: "logstash-exporter.io/password",
 	}
 
 	// Default resource configurations
-	config.Resources.Pods = ResourceConfig{
-		Enabled:          true,
-		AnnotationPrefix: "logstash-exporter.io",
-	}
-
-	config.Resources.Services = ResourceConfig{
-		Enabled:          false,
-		AnnotationPrefix: "logstash-exporter.io",
-	}
+	config.Resources.Pods = ResourceConfig{Enabled: true}
+	config.Resources.Services = ResourceConfig{Enabled: false}
 
 	return config
 }

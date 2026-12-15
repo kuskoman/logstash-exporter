@@ -59,13 +59,10 @@ tests:
               - monitoring
               resources:
                 pods:
-                  annotation_prefix: logstash-exporter.io
                   enabled: true
                 services:
-                  annotation_prefix: logstash-exporter.io
                   enabled: true
               resync_period: 10m
-              scrape_interval: 15s
             server:
               host: "0.0.0.0"
               port: 9198
@@ -89,13 +86,10 @@ tests:
               namespaces: []
               resources:
                 pods:
-                  annotation_prefix: logstash-exporter.io
                   enabled: true
                 services:
-                  annotation_prefix: logstash-exporter.io
                   enabled: false
               resync_period: 10m
-              scrape_interval: 15s
             server:
               host: "0.0.0.0"
               port: 9200
@@ -126,14 +120,11 @@ tests:
               newSetting: value
               resources:
                 pods:
-                  annotation_prefix: logstash-exporter.io
                   enabled: false
                   futureSetting: true
                 services:
-                  annotation_prefix: logstash-exporter.io
                   enabled: false
               resync_period: 10m
-              scrape_interval: 15s
             server:
               host: "0.0.0.0"
               port: 9198

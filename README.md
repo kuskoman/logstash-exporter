@@ -240,14 +240,29 @@ them:
 | `logstash.httpTimeout` | `logstash.http_timeout` |
 | `kubernetes.kubeConfig` | `kubernetes.kubeconfig` |
 | `kubernetes.resyncPeriod` | `kubernetes.resync_period` |
-| `kubernetes.scrapeInterval` | `kubernetes.scrape_interval` |
 | `kubernetes.logstashURLAnnotation` | `kubernetes.logstash_url_annotation` |
 | `kubernetes.logstashUsernameAnnotation` | `kubernetes.logstash_username_annotation` |
 | `kubernetes.logstashPasswordAnnotation` | `kubernetes.logstash_password_annotation` |
-| `kubernetes.resources.*.annotationPrefix` | `kubernetes.resources.*.annotation_prefix` |
 | `logstash.servers` | `logstash.instances` |
 
-The Helm chart values keep their camelCase names; the chart renders the new keys.
+`kubernetes.scrapeInterval` and `kubernetes.resources.*.annotationPrefix` were removed because they had
+no effect: Logstash is scraped when Prometheus scrapes the exporter, and the annotation names are set
+with the `logstash_*_annotation` keys.
+
+The Helm chart values keep their camelCase names; the chart renders the new keys. The chart values
+`logstash.kubernetes.scrapeInterval` and `logstash.kubernetes.resources.*.annotationPrefix` were
+removed as well.
+
+Metric names did not change, but some metric types did. Queries that use `rate()` or `delta()` on
+these metrics may need to be updated:
+
+- Gauges now, because they have a constant value or show a current value: `logstash_info_node`,
+  `logstash_info_build`, `logstash_info_status`, `logstash_stats_pipeline_queue_events_count`.
+- Counters now, because Logstash reports totals since it started: `logstash_stats_events_in`,
+  `logstash_stats_events_filtered`, `logstash_stats_events_out`,
+  `logstash_stats_events_duration_millis`, `logstash_stats_events_queue_push_duration_millis`,
+  `logstash_stats_pipeline_events_duration`, `logstash_stats_pipeline_events_queue_push_duration`,
+  `logstash_stats_pipeline_plugin_events_queue_push_duration`.
 
 The exporter binary now refuses `kubernetes.enabled: true`: only the controller binary
 (`logstash-exporter-controller`) discovers Logstash in Kubernetes.

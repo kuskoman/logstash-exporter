@@ -216,9 +216,6 @@ func mergeWithDefault(config *Config) *Config {
 	if config.Kubernetes.ResyncPeriod == 0 {
 		config.Kubernetes.ResyncPeriod = defaultK8sConfig.ResyncPeriod
 	}
-	if config.Kubernetes.ScrapeInterval == 0 {
-		config.Kubernetes.ScrapeInterval = defaultK8sConfig.ScrapeInterval
-	}
 	if config.Kubernetes.LogstashURLAnnotation == "" {
 		config.Kubernetes.LogstashURLAnnotation = defaultK8sConfig.LogstashURLAnnotation
 	}

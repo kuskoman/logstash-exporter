@@ -37,22 +37,19 @@
 
 ### Pod monitoring configuration
 
-| Name                                                  | Description                | Value                  |
-| ----------------------------------------------------- | -------------------------- | ---------------------- |
-| `logstash.kubernetes.resources.pods.enabled`          | Enable pod monitoring      | `true`                 |
-| `logstash.kubernetes.resources.pods.annotationPrefix` | Prefix for pod annotations | `logstash-exporter.io` |
+| Name                                         | Description           | Value  |
+| -------------------------------------------- | --------------------- | ------ |
+| `logstash.kubernetes.resources.pods.enabled` | Enable pod monitoring | `true` |
 
 ### Service monitoring configuration
 
-| Name                                                      | Description                            | Value                           |
-| --------------------------------------------------------- | -------------------------------------- | ------------------------------- |
-| `logstash.kubernetes.resources.services.enabled`          | Enable service monitoring              | `false`                         |
-| `logstash.kubernetes.resources.services.annotationPrefix` | Prefix for service annotations         | `logstash-exporter.io`          |
-| `logstash.kubernetes.resyncPeriod`                        | Resync period for the controller cache | `10m`                           |
-| `logstash.kubernetes.scrapeInterval`                      | Interval to scrape logstash instances  | `15s`                           |
-| `logstash.kubernetes.logstashURLAnnotation`               | Annotation containing logstash URL     | `logstash-exporter.io/url`      |
-| `logstash.kubernetes.logstashUsernameAnnotation`          | Annotation for logstash username       | `logstash-exporter.io/username` |
-| `logstash.kubernetes.logstashPasswordAnnotation`          | Annotation for logstash password       | `logstash-exporter.io/password` |
+| Name                                             | Description                            | Value                           |
+| ------------------------------------------------ | -------------------------------------- | ------------------------------- |
+| `logstash.kubernetes.resources.services.enabled` | Enable service monitoring              | `false`                         |
+| `logstash.kubernetes.resyncPeriod`               | Resync period for the controller cache | `10m`                           |
+| `logstash.kubernetes.logstashURLAnnotation`      | Annotation containing logstash URL     | `logstash-exporter.io/url`      |
+| `logstash.kubernetes.logstashUsernameAnnotation` | Annotation for logstash username       | `logstash-exporter.io/username` |
+| `logstash.kubernetes.logstashPasswordAnnotation` | Annotation for logstash password       | `logstash-exporter.io/password` |
 
 ### Custom logstash-exporter configuration
 

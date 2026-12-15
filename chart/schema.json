@@ -67,11 +67,6 @@
                                             "type": "boolean",
                                             "description": "Enable pod monitoring",
                                             "default": true
-                                        },
-                                        "annotationPrefix": {
-                                            "type": "string",
-                                            "description": "Prefix for pod annotations",
-                                            "default": "logstash-exporter.io"
                                         }
                                     }
                                 },
@@ -82,11 +77,6 @@
                                             "type": "boolean",
                                             "description": "Enable service monitoring",
                                             "default": false
-                                        },
-                                        "annotationPrefix": {
-                                            "type": "string",
-                                            "description": "Prefix for service annotations",
-                                            "default": "logstash-exporter.io"
                                         }
                                     }
                                 }
@@ -96,11 +86,6 @@
                             "type": "string",
                             "description": "Resync period for the controller cache",
                             "default": "10m"
-                        },
-                        "scrapeInterval": {
-                            "type": "string",
-                            "description": "Interval to scrape logstash instances",
-                            "default": "15s"
                         },
                         "logstashURLAnnotation": {
                             "type": "string",

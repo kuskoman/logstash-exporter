@@ -83,13 +83,10 @@ kubernetes:
     # Pod monitoring configuration
     pods:
       enabled: true
-      annotation_prefix: "logstash-exporter.io"
     # Service monitoring configuration
     services:
       enabled: false
-      annotation_prefix: "logstash-exporter.io"
   resync_period: 10m
-  scrape_interval: 15s
   logstash_url_annotation: "logstash-exporter.io/url"
   logstash_username_annotation: "logstash-exporter.io/username"
   logstash_password_annotation: "logstash-exporter.io/password"

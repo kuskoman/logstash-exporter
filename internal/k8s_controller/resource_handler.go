@@ -134,7 +134,6 @@ func (h *PodResourceHandler) Start(ctx context.Context, namespaces []string) err
 	}
 
 	slog.Info("starting pod monitoring",
-		"annotationPrefix", h.resourceConfig.AnnotationPrefix,
 		"namespaces", namespaces)
 
 	h.mu.Lock()
@@ -334,7 +333,6 @@ func (h *ServiceResourceHandler) Start(ctx context.Context, namespaces []string)
 	}
 
 	slog.Info("starting service monitoring",
-		"annotationPrefix", h.resourceConfig.AnnotationPrefix,
 		"namespaces", namespaces)
 
 	h.mu.Lock()
