@@ -336,9 +336,13 @@ The script installs the tool under [helm-generator](./helm-generator) directory.
 ### verify_k8s_controller.sh
 
 This [script](./scripts/verify_k8s_controller.sh) is used to verify that the exporter running in
-Kubernetes controller mode discovers an annotated Logstash pod and exports its metrics.
-Used by the Helm integration test in the [CI workflow](./.github/workflows/go-application.yml),
-but it works against any cluster in the current `kubectl` context.
+Kubernetes controller mode discovers an annotated Logstash pod and exports its metrics, discovers
+and forgets an annotated Service, and follows a Logstash pod that is deleted and replaced.
+Used by the Helm integration test in the [CI workflow](./.github/workflows/go-application.yml).
+It expects the Logstash Deployment and Service of
+[the integration test chart](./.helm/logstash-integration-test-chart) in the current `kubectl`
+context and namespace, and the controller installed with service discovery enabled. It annotates
+the Service and deletes the Logstash pod.
 
     ./scripts/verify_k8s_controller.sh <controller service name> [timeout seconds]
 
