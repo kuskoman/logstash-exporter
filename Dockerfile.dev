@@ -1,4 +1,4 @@
-FROM cosmtrek/air:v1.67.4 AS air
+FROM cosmtrek/air:v1.67.5 AS air
 
 
 FROM golang:1.27.5-alpine3.24
