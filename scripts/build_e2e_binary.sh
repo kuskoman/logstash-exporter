@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Build binary for e2e tests
+# Build the exporter and controller binaries for e2e tests
 # This script ensures the binary is always up-to-date
 
 set -e
@@ -12,29 +12,24 @@ YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
 BINARY_DIR="test/e2e/bin"
-BINARY_NAME="logstash-exporter-e2e"
-BINARY_PATH="${BINARY_DIR}/${BINARY_NAME}"
 
-echo -e "${YELLOW}Building e2e test binary...${NC}"
-
-# Create bin directory if it doesn't exist
-mkdir -p "${BINARY_DIR}"
-
-# Build the binary
 # Set the version information like release builds do, so tests can check it
-VERSION_PKG="github.com/kuskoman/logstash-exporter/pkg/config"
+VERSION_PKG="github.com/kuskoman/logstash-exporter/internal/config"
 LDFLAGS="-X ${VERSION_PKG}.Version=e2e-test -X ${VERSION_PKG}.GitCommit=$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 
-if go build -ldflags="${LDFLAGS}" -o "${BINARY_PATH}" ./cmd/exporter; then
-    echo -e "${GREEN}✓ Binary built successfully: ${BINARY_PATH}${NC}"
+mkdir -p "${BINARY_DIR}"
 
-    # Make it executable
-    chmod +x "${BINARY_PATH}"
+# build_binary <package> <binary name>
+build_binary() {
+    binary_path="${BINARY_DIR}/$2"
+    echo -e "${YELLOW}Building $2...${NC}"
+    if go build -ldflags="${LDFLAGS}" -o "${binary_path}" "$1"; then
+        echo -e "${GREEN}✓ Binary built successfully: ${binary_path} ($(du -h "${binary_path}" | cut -f1))${NC}"
+    else
+        echo -e "${RED}✗ Failed to build ${binary_path}${NC}"
+        exit 1
+    fi
+}
 
-    # Show binary info
-    BINARY_SIZE=$(du -h "${BINARY_PATH}" | cut -f1)
-    echo -e "${GREEN}  Size: ${BINARY_SIZE}${NC}"
-else
-    echo -e "${RED}✗ Failed to build binary${NC}"
-    exit 1
-fi
+build_binary ./cmd/exporter logstash-exporter-e2e
+build_binary ./cmd/controller logstash-exporter-controller-e2e

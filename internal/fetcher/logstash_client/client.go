@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/responses"
-	customtls "github.com/kuskoman/logstash-exporter/pkg/tls"
+	customtls "github.com/kuskoman/logstash-exporter/internal/tls"
 )
 
 // Client is an interface for the Logstash client able to fetch data from the Logstash API

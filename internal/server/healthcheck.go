@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 func convertInstancesToUrls(instances []*config.LogstashInstance) []string {

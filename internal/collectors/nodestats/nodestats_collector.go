@@ -8,9 +8,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 
+	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/fetcher/logstash_client"
 	"github.com/kuskoman/logstash-exporter/internal/prometheus_helper"
-	"github.com/kuskoman/logstash-exporter/pkg/config"
 )
 
 const subsystem = "stats"

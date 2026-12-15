@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 // FlagsConfig holds the parsed command-line flags

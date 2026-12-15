@@ -48,14 +48,21 @@ Both share the same HTTP server (`/metrics`, `/healthcheck`, `/version`) and sta
 | `internal/fetcher` | Logstash API client and response types |
 | `internal/k8s_controller` | Kubernetes discovery for the controller |
 | `internal/server` | HTTP server and endpoints |
-| `pkg/config`, `pkg/tls`, `pkg/collector_manager` | Configuration, TLS and auth, collector orchestration |
+| `internal/config`, `internal/tls`, `internal/collector_manager` | Configuration, TLS and auth, collector orchestration |
 | `chart/` | Helm chart, with unit tests in `chart/tests` |
 | `.helm/logstash-integration-test-chart` | Chart used by the kind integration test in CI |
-| `test/e2e` | End-to-end tests that run the real binary against a mock Logstash |
+| `test/e2e` | End-to-end tests that run the real binaries: `harness/` (shared helpers and mocks), `exporter/`, `controller/`, `contract/` (public interface) |
 | `docs/` | Deployment, TLS and testing guides |
 | `fixtures/` | Logstash API responses and TLS certificates used by tests |
 | `scripts/` | Release, README and verification scripts |
 | `docs/design/` | Design notes for changes that are not implemented yet |
+
+All Go packages are under `internal/`. The module path has no `/v2` suffix, so Go cannot import
+the module at a `v2.x.y` tag anyway, and the exporter is not meant to be used as a library. The
+public interface of v2 is what users run and scrape: the command-line flags, the configuration
+file, the HTTP endpoints, the metrics, the Kubernetes annotations and the Helm chart values.
+`TestPublicInterface` in `test/e2e/contract` pins the flags, configuration keys,
+endpoints and metrics in a snapshot, so any change to them shows up as a snapshot diff in review.
 
 ## Commands
 
@@ -63,13 +70,14 @@ Both share the same HTTP server (`/metrics`, `/healthcheck`, `/version`) and sta
 | ---- | ------- |
 | Unit tests | `make test` (uses `-race`, which needs cgo) or `go test ./...` without e2e |
 | E2E tests | `make e2e` (builds `test/e2e/bin/logstash-exporter-e2e` first) |
-| E2E with race detector, as in CI | `GOFLAGS=-race make e2e-prepare && go test -race -shuffle=on ./test/e2e` |
+| E2E with race detector, as in CI | `GOFLAGS=-race make e2e-prepare && go test -race -shuffle=on ./test/e2e/...` |
 | Lint | `golangci-lint run ./...` (v2, CI uses `latest`) |
 | Helm unit tests | `make helm-test` (plugin: `helm plugin install https://github.com/helm-unittest/helm-unittest --verify=false`) |
 | Helm README and schema | `make install-helm-readme` once, then `make helm-readme` |
 | Makefile section of the README | `make update-readme-descriptions` |
 | Update unit test snapshots | `make update-snapshots` |
-| Update the e2e metrics snapshot | `UPDATE_SNAPS=true go test ./test/e2e -run TestMetricsOutput` |
+| Update the e2e metrics snapshot | `UPDATE_SNAPS=true go test ./test/e2e/exporter -run TestMetricsOutput` |
+| Update the public interface snapshot | `UPDATE_SNAPS=true go test ./test/e2e/contract -run TestPublicInterface` |
 | Full local stack (Logstash, Elasticsearch, Prometheus, Grafana) | `make wait-for-compose`, then `CI=true make verify-metrics` |
 
 CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-descriptions` would change a file.
@@ -94,7 +102,8 @@ CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-description
 - Use `t.Parallel()` and per-test state (temporary directories, free ports via `127.0.0.1:0`,
   private Prometheus registries). Never bind fixed ports such as 9198 in tests.
 - In e2e tests, poll with `Eventually` or `exporter.WaitForMetrics` instead of `time.Sleep`.
-  Use the helpers in `test/e2e` (`StartExporter`, `NewMockLogstashServer`, `ConfigBuilder`).
+  Use the helpers in `test/e2e/harness` (`StartExporter`, `NewMockLogstashServer`, `ConfigBuilder`)
+  and put new tests in the package of the binary or area they cover.
 - Tests should pass with `-race -count=5 -shuffle=on`. CI runs a nightly flakiness check.
 - Helm unit tests assert exact rendered values with `equal` (not only `isKind`), and use full
   YAML blocks instead of regexes for multi-line values.
@@ -103,8 +112,10 @@ CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-description
 ### Metrics
 
 - Adding, renaming or removing a metric changes what users scrape. Update
-  `scripts/snapshots/metric_names.txt`, the metrics table in `README.md` and the e2e metrics
-  snapshot, and mention it in the release notes.
+  `scripts/snapshots/metric_names.txt`, the metrics table in `README.md`, the e2e metrics
+  snapshot and the public interface snapshot, and mention it in the release notes.
+  `TestDocumentation` in `test/e2e/contract` fails when the README table or `metric_names.txt` do not
+  match the exported metrics.
 - Renaming or removing a metric after v2.0.0 is a breaking change.
 - There is no official Grafana dashboard for v2. Community dashboards are welcome, but metric
   changes do not need to keep any dashboard in sync.

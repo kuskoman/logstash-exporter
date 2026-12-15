@@ -9,10 +9,10 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/file_watcher"
 	"github.com/kuskoman/logstash-exporter/internal/flags"
 	"github.com/kuskoman/logstash-exporter/internal/k8s_controller"
-	"github.com/kuskoman/logstash-exporter/pkg/config"
 	"github.com/prometheus/client_golang/prometheus"
 )
 

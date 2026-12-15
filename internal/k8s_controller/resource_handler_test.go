@@ -3,7 +3,7 @@ package k8s_controller
 import (
 	"testing"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 func TestExtractLogstashInfo(t *testing.T) {

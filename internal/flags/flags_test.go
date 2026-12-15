@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 func TestParseFlags(t *testing.T) {

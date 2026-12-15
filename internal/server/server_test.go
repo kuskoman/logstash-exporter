@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 const defaultHttpTimeout = 2 * time.Second

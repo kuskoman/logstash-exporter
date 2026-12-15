@@ -12,8 +12,8 @@ import (
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
 
-	"github.com/kuskoman/logstash-exporter/pkg/collector_manager"
-	"github.com/kuskoman/logstash-exporter/pkg/config"
+	"github.com/kuskoman/logstash-exporter/internal/collector_manager"
+	"github.com/kuskoman/logstash-exporter/internal/config"
 )
 
 // Controller watches Kubernetes resources with specific annotations and configures

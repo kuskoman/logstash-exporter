@@ -31,4 +31,4 @@ jobs:
           GOFLAGS: -race
 
       - name: Run e2e tests repeatedly
-        run: go test -race -timeout 60m -parallel 8 -shuffle=on -count=${{ github.event.inputs.count || '10' }} ./test/e2e
+        run: go test -race -timeout 60m -parallel 8 -shuffle=on -count=${{ github.event.inputs.count || '10' }} ./test/e2e/...

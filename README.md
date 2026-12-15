@@ -221,7 +221,7 @@ logging:
 
 For HTTPS, client certificates and basic authentication, see the [TLS configuration guide](./docs/TLS-CONFIGURATION.md).
 
-All configuration variables can be checked in the [config package](./pkg/config/).
+All configuration variables can be checked in the [config package](./internal/config/).
 
 Previously the application was configured using environment variables. The old configuration is no longer supported,
 however a [migration script](./scripts/migrate_v1_to_v2.sh) is provided to migrate the old configuration to the new one.
@@ -273,7 +273,7 @@ See more in the [Migration](#migration) section.
 - `make clean`: Deletes all binary executables in the out directory.
 - `make test`: Runs all unit tests (excludes e2e tests).
 - `make test-coverage`: Displays test coverage report (excludes e2e tests).
-- `make e2e-prepare`: Builds binary for e2e tests.
+- `make e2e-prepare`: Builds the exporter and controller binaries for e2e tests.
 - `make e2e-run`: Runs e2e tests (requires e2e-prepare first).
 - `make e2e`: Prepares and runs e2e tests.
 - `make e2e-clean`: Cleans e2e test artifacts.
@@ -336,9 +336,13 @@ The script installs the tool under [helm-generator](./helm-generator) directory.
 ### verify_k8s_controller.sh
 
 This [script](./scripts/verify_k8s_controller.sh) is used to verify that the exporter running in
-Kubernetes controller mode discovers an annotated Logstash pod and exports its metrics.
-Used by the Helm integration test in the [CI workflow](./.github/workflows/go-application.yml),
-but it works against any cluster in the current `kubectl` context.
+Kubernetes controller mode discovers an annotated Logstash pod and exports its metrics, discovers
+and forgets an annotated Service, and follows a Logstash pod that is deleted and replaced.
+Used by the Helm integration test in the [CI workflow](./.github/workflows/go-application.yml).
+It expects the Logstash Deployment and Service of
+[the integration test chart](./.helm/logstash-integration-test-chart) in the current `kubectl`
+context and namespace, and the controller installed with service discovery enabled. It annotates
+the Service and deletes the Logstash pod.
 
     ./scripts/verify_k8s_controller.sh <controller service name> [timeout seconds]
 

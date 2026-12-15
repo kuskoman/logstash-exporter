@@ -93,7 +93,7 @@ jobs:
           GOFLAGS: -race
 
       - name: Run e2e tests with the race detector
-        run: go test -race -v -timeout 10m -parallel 4 -shuffle=on ./test/e2e
+        run: go test -race -v -timeout 10m -parallel 4 -shuffle=on ./test/e2e/...
 
   verify-helm-readme:
     name: Verify that Helm README is up to date
@@ -488,6 +488,7 @@ jobs:
         run: |
           helm install --wait --timeout 5m controller-test ./chart \
             --set logstash.kubernetes.enabled=true \
+            --set logstash.kubernetes.resources.services.enabled=true \
             --set serviceAccount.enabled=true \
             --set serviceAccount.create=true \
             --set rbac.create=true \
@@ -495,7 +496,7 @@ jobs:
             --set image.controllerRepository=logstash-exporter-controller \
             --set image.tag=latest
 
-      - name: Verify that the controller discovers the annotated Logstash pod
+      - name: Verify that the controller discovers and removes Logstash pods and services
         run: ./scripts/verify_k8s_controller.sh controller-test-logstash-exporter
 
       - name: Print exporter logs

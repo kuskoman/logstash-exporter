@@ -21,7 +21,7 @@ DOCKER_IMG ?= logstash-exporter
 #: Builds binary executables for all OS (Win, Darwin, Linux)
 all: $(GOOS_BINARIES)
 
-VERSIONINFO_PKG := pkg/config
+VERSIONINFO_PKG := internal/config
 ldflags := -s -w \
 	-X '$(GITHUB_REPO)/$(VERSIONINFO_PKG).Version=$(VERSION)' \
 	-X '$(GITHUB_REPO)/$(VERSIONINFO_PKG).SemanticVersion=$(SEMANTIC_VERSION)' \
@@ -90,13 +90,13 @@ test-coverage:
 	go test -race -coverprofile=coverage.out $$(go list ./... | grep -v '/test/e2e')
 	go tool cover -html=coverage.out
 
-#: Builds binary for e2e tests
+#: Builds the exporter and controller binaries for e2e tests
 e2e-prepare:
 	./scripts/build_e2e_binary.sh
 
 #: Runs e2e tests (requires e2e-prepare first)
 e2e-run:
-	go test -v -timeout 10m -parallel 4 github.com/kuskoman/logstash-exporter/test/e2e
+	go test -v -timeout 10m -parallel 4 ./test/e2e/...
 
 #: Prepares and runs e2e tests
 e2e: e2e-prepare e2e-run
