@@ -51,7 +51,7 @@ Both share the same HTTP server (`/metrics`, `/healthcheck`, `/version`) and sta
 | `internal/config`, `internal/tls`, `internal/collector_manager` | Configuration, TLS and auth, collector orchestration |
 | `chart/` | Helm chart, with unit tests in `chart/tests` |
 | `.helm/logstash-integration-test-chart` | Chart used by the kind integration test in CI |
-| `test/e2e` | End-to-end tests that run the real binaries: `harness/` (shared helpers and mocks), `exporter/`, `controller/`, `contract/` (public interface) |
+| `test/e2e` | End-to-end tests that run the real binaries: `harness/` (shared helpers and mocks), `exporter/`, `controller/`, `contract/` (public interface), `cluster/` (controller in a real cluster) |
 | `docs/` | Deployment, TLS and testing guides |
 | `fixtures/` | Logstash API responses and TLS certificates used by tests |
 | `scripts/` | Release, README and verification scripts |
@@ -78,6 +78,7 @@ endpoints and metrics in a snapshot, so any change to them shows up as a snapsho
 | Update unit test snapshots | `make update-snapshots` |
 | Update the e2e metrics snapshot | `UPDATE_SNAPS=true go test ./test/e2e/exporter -run TestMetricsOutput` |
 | Update the public interface snapshot | `UPDATE_SNAPS=true go test ./test/e2e/contract -run TestPublicInterface` |
+| Controller in a kind cluster | CI only: the `test-kubernetes-e2e` job in `go-application.yml` |
 | Full local stack (Logstash, Elasticsearch, Prometheus, Grafana) | `make wait-for-compose`, then `CI=true make verify-metrics` |
 
 CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-descriptions` would change a file.
@@ -110,7 +111,10 @@ CI fails if `go mod tidy`, `make helm-readme` or `make update-readme-description
 - Tests should pass with `-race -count=5 -shuffle=on`. CI runs a nightly flakiness check.
 - Helm unit tests assert exact rendered values with `equal` (not only `isKind`), and use full
   YAML blocks instead of regexes for multi-line values.
-- Kubernetes behaviour is tested in CI (kind job in `go-application.yml`), not on local clusters.
+- Kubernetes behaviour is tested in CI, not on local clusters. `go-application.yml` checks the chart
+  in kind (`test-helm-integration`) and runs `test/e2e/cluster` against two installed controllers
+  (`test-kubernetes-e2e`), like the other tests. The cluster tests are skipped unless
+  `E2E_CLUSTER=true`, so the e2e suite does not need a cluster.
 
 ### Metrics
 
@@ -178,11 +182,12 @@ are what remains before v2 can be recommended over v1.
 - [x] **Chart and image versions are out of sync (#493).** The chart is published on every push
       to `master` (`publish-helm-chart.yml`), so chart 2.0.0 was released while no `v2.0.0` image
       exists. Publish the chart from release tags only, with `appVersion` matching the tag.
-- [ ] **End-to-end test of the controller in Kubernetes.** A separate workflow that deploys the
-      controller into a kind cluster with multiple pods exposing Logstash or a Logstash mock, and
-      checks discovery, scraping and removal in realistic scenarios (pods starting, restarting and
-      being deleted, several namespaces, services). It takes a long time, so it must not run for
-      pull requests: run it on a schedule, on manual dispatch and before releases.
+- [x] **End-to-end test of the controller in Kubernetes.** A test that deploys the controller into
+      a kind cluster with multiple pods exposing Logstash or a Logstash mock, and checks discovery,
+      scraping and removal in realistic scenarios (pods starting, restarting and being deleted,
+      several namespaces, services). The `test-kubernetes-e2e` job in `go-application.yml` runs
+      `test/e2e/cluster` in a three-node kind cluster, for now in the same cases as the other tests,
+      and `create-release` waits for it.
 - [ ] **Freeze the public interface.** Breaking changes are still allowed before v2.0.0, so this is
       the last chance to rename metrics, labels, config keys, chart values and chart resource names.
       Afterwards they are frozen until v3. `TestPublicInterface` in `test/e2e/contract` pins the

@@ -21,10 +21,11 @@ test/e2e/
 ├── exporter/     the exporter binary
 ├── controller/   the Kubernetes controller binary
 ├── contract/     the public interface and the documentation that describes it
+├── cluster/      the controller in a real Kubernetes cluster (CI only)
 └── bin/          binaries built by `make e2e-prepare` (not committed)
 ```
 
-Each test package is a separate `go test` package, so the three areas run in parallel and can be
+Each test package except `cluster/` runs the binaries on the local machine. Each is a separate `go test` package, so the three areas run in parallel and can be
 run on their own. Put a new test in the package of the binary or area it covers, and new helpers
 in `harness/`.
 
@@ -61,6 +62,24 @@ in `harness/`.
 
 A diff in the public interface snapshot is a change users will notice: mention it in the release
 notes, and after v2.0.0 only add to it.
+
+### `cluster/`
+
+The controller in a real cluster. The `test-kubernetes-e2e` job in `.github/workflows/go-application.yml`
+creates a three-node kind cluster ([`kind.yaml`](./cluster/kind.yaml)), installs two controllers from the
+Helm chart (`e2e-all` watches all namespaces with service discovery, `e2e-scoped` only the `e2e-scoped`
+namespace) and runs these tests. They create namespaces, deployments of mock Logstash pods (nginx serving
+the fixtures) and services, change them, and read the controllers' metrics through the API server.
+The job runs in the same cases as the other tests.
+
+Without `E2E_CLUSTER=true` the package is skipped, so `go test ./test/e2e/...` does not need a cluster.
+
+| File | Covers |
+| ---- | ------ |
+| `pods_test.go` | Pods in several namespaces, unannotated and pending pods, scaling, rollouts, deleted pods and namespaces, unreachable Logstash |
+| `services_test.go` | Service discovery, removed annotations and deleted services |
+| `scoped_test.go` | A controller limited to one namespace, and rediscovery after the controller restarts |
+| `cluster_test.go` | Helpers: cluster access, namespaces, mock Logstash deployments, waiting for scraped instances |
 
 ### `harness/`
 

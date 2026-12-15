@@ -413,6 +413,16 @@ Then you can run the tests:
 
     make verify-metrics
 
+### End-to-End Tests
+
+End-to-end tests run the exporter and controller binaries against mock Logstash servers and a mock
+Kubernetes API, see [test/e2e](./test/e2e/README.md):
+
+    make e2e
+
+The controller is also tested in a kind cluster in CI, see
+[test/e2e/cluster](./test/e2e/README.md#cluster).
+
 ### Testing Standards
 
 For consistency across the codebase, we follow a set of [Testing Standards](./docs/TESTING-STANDARDS.md) that outlines:
