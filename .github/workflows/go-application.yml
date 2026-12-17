@@ -215,6 +215,31 @@ jobs:
           name: logstash-exporter-linux-arm
           path: out/main-linux-arm
 
+  build-linux-arm64:
+    name: Build Linux ARM64 binary
+    runs-on: ubuntu-24.04
+    needs: [lint, test]
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup Golang with cache
+        uses: magnetikonline/action-golang-cache@v5
+        with:
+          go-version: "^1.26"
+
+      - name: Build Linux ARM64 binary
+        run: make build-linux-arm64
+        env:
+          VERSION: ${{ github.ref }}
+
+      - name: Upload Linux ARM64 binary
+        uses: actions/upload-artifact@v7
+        with:
+          name: logstash-exporter-linux-arm64
+          path: out/main-linux-arm64
+
   build-darwin:
     name: Build Mac binary
     runs-on: ubuntu-24.04
@@ -393,6 +418,7 @@ jobs:
       - build-darwin
       - build-windows
       - build-linux-arm
+      - build-linux-arm64
       - build-linux-docker-image
       - build-docker-linux-arm-image
       - test-integration
@@ -423,7 +449,7 @@ jobs:
   upload-binaries:
     strategy:
       matrix:
-        binary: [linux, darwin, windows, linux-arm]
+        binary: [linux, darwin, windows, linux-arm, linux-arm64]
     runs-on: ubuntu-24.04
     needs:
       - create-release
@@ -431,6 +457,7 @@ jobs:
       - build-darwin
       - build-windows
       - build-linux-arm
+      - build-linux-arm64
     if: startsWith(github.ref, 'refs/tags/')
     steps:
       - name: Download binary
