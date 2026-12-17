@@ -302,6 +302,7 @@ The exporter binary now refuses `kubernetes.enabled: true`: only the controller 
 - `make build-darwin`: Builds the exporter binary for Darwin (the controller only runs on Linux).
 - `make build-windows`: Builds the exporter binary for Windows (the controller only runs on Linux).
 - `make build-linux-arm`: Builds exporter and controller binaries for Linux ARM.
+- `make build-linux-arm64`: Builds exporter and controller binaries for Linux ARM64.
 - `make build-docker`: Builds a Docker image for the Go Exporter application.
 - `make build-docker-controller`: Builds a Docker image for the Kubernetes Controller.
 - `make build-docker-all`: Builds both exporter and controller Docker images.
