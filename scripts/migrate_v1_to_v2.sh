@@ -25,6 +25,7 @@ get_env_with_default() {
 }
 
 logstash_url=$(get_env_with_default "LOGSTASH_URL" "http://localhost:9600")
+http_timeout=$(get_env_with_default "HTTP_TIMEOUT" "")
 port=$(get_env_with_default "PORT" "9198")
 host=$(get_env_with_default "HOST" "")
 log_level=$(get_env_with_default "LOG_LEVEL" "info")
@@ -33,6 +34,13 @@ cat << EOF
 logstash:
   instances:
     - url: "$logstash_url"
+EOF
+
+if [ -n "$http_timeout" ]; then
+    printf '  http_timeout: "%s"\n' "$http_timeout"
+fi
+
+cat << EOF
 server:
   host: "${host:-0.0.0.0}"
   port: $port
