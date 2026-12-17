@@ -57,6 +57,11 @@ build-linux-arm:
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -a -installsuffix cgo -ldflags="$(ldflags)" -o out/exporter-linux-arm cmd/exporter/main.go
 	CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 go build -a -installsuffix cgo -ldflags="$(ldflags)" -o out/controller-linux-arm cmd/controller/main.go
 
+#: Builds exporter and controller binaries for Linux ARM64
+build-linux-arm64:
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -a -installsuffix cgo -ldflags="$(ldflags)" -o out/exporter-linux-arm64 cmd/exporter/main.go
+	CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -a -installsuffix cgo -ldflags="$(ldflags)" -o out/controller-linux-arm64 cmd/controller/main.go
+
 #: Builds a Docker image for the Go Exporter application
 build-docker:
 	docker build -t $(DOCKER_IMG) --build-arg VERSION=$(VERSION) --build-arg GIT_COMMIT=$(GIT_COMMIT) .
