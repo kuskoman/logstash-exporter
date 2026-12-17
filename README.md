@@ -135,6 +135,7 @@ All configuration variables can be checked in the [config directory](./config/).
 - `make build-darwin`: Builds a binary executable for Darwin.
 - `make build-windows`: Builds a binary executable for Windows.
 - `make build-linux-arm`: Builds a binary executable for Linux ARM.
+- `make build-linux-arm64`: Builds a binary executable for Linux ARM64.
 - `make build-docker`: Builds a Docker image for the Go Exporter application.
 - `make build-docker-multi`: Builds a multi-arch Docker image (`amd64` and `arm64`).
 - `make clean`: Deletes all binary executables in the out directory.
