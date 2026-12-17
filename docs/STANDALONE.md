@@ -14,6 +14,9 @@ This guide provides instructions for deploying Logstash Exporter as a standalone
 
 First, download the appropriate binary for your system from the [GitHub releases page](https://github.com/kuskoman/logstash-exporter/releases).
 
+For Linux, set `OS` to `linux` for x86-64, `linux-arm` for 32-bit ARMv7, or `linux-arm64` for ARM64 (`aarch64`).
+Use `linux-arm64` only if the selected release lists `logstash-exporter-linux-arm64`.
+
 ```bash
 # Set the version and OS variables
 VERSION="2.0.0"  # Replace with the version you want to install
