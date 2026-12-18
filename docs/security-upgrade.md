@@ -15,3 +15,35 @@
 - **SEC-06** Each response is limited to 16 MiB after decompression. Up to four scrapes may run concurrently, each with eight targets per collector. Excess scrapes receive HTTP 503.
 
 - **SEC-01** Use HTTP(S) root URLs with explicit ports. Pods must target their own IP and cannot use host networking. Services need a selector, a ClusterIP and a declared TCP port. Service labels now use the ClusterIP. Scope namespaces and apply egress policy as defense in depth.
+
+## Mounted Secrets
+
+Remove old credential annotations and rotate any passwords previously stored in
+metadata, Helm values or telemetry. For authenticated targets configure a static
+instance and mount an existing Secret with a key named `password`. For example,
+use these Helm values for the exporter.
+
+```yaml
+deployment:
+  extraVolumes:
+    - name: credentials
+      secret:
+        secretName: logstash-monitor
+  extraVolumeMounts:
+    - name: credentials
+      mountPath: /etc/monitor
+      readOnly: true
+logstash:
+  instances:
+    - url: https://logstash:9600
+      basic_auth:
+        username: monitor
+        password_file: /etc/monitor/password
+```
+
+For a controller with mixed discovery and static targets, include the static
+instance under `logstash.instances` alongside `kubernetes.enabled: true` in
+`customConfig.config`. Keep the chart controller enabled as well. Mount server
+credentials the same way using `server.basic_auth.users_file`.
+
+- **SEC-07** Remove credentials from annotations before rollout. Resources requesting annotation auth are skipped. The chart rejects inline passwords and server users.

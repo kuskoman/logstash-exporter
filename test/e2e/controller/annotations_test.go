@@ -9,33 +9,15 @@ import (
 	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
 
-func TestUsesCredentialsFromAnnotations(t *testing.T) {
-	t.Parallel()
-
-	logstash := harness.NewMockLogstashServer(t)
-	api := harness.NewMockKubernetesAPI(t)
-	api.ApplyPod(harness.LogstashPod("logstash", "logstash-0", harness.PodIP, map[string]string{
-		harness.URLAnnotation:      logstash.PodIPURL(t),
-		harness.UsernameAnnotation: "monitor",
-		harness.PasswordAnnotation: "s3cret",
-	}))
-
-	exporter := harness.StartController(t, api, harness.Kubernetes{}, nil)
-	exporter.WaitForInstanceNames("logstash/logstash-0")
-
-	for _, request := range logstash.Requests() {
-		if !request.HasAuth || request.Username != "monitor" || request.Password != "s3cret" {
-			t.Errorf("expected basic auth monitor:s3cret, got %+v", request)
-		}
-	}
-}
-
 func TestUsesCustomAnnotations(t *testing.T) {
 	t.Parallel()
 
 	logstash := harness.NewMockLogstashServer(t)
 	api := harness.NewMockKubernetesAPI(t)
 	api.ApplyPod(harness.LogstashPod("logstash", "custom", harness.PodIP, map[string]string{
+		"example.com/logstash": logstash.PodIPURL(t),
+	}))
+	api.ApplyPod(harness.LogstashPod("logstash", "credentials", harness.PodIP, map[string]string{
 		"example.com/logstash": logstash.PodIPURL(t),
 		"example.com/user":     "monitor",
 		"example.com/pass":     "s3cret",
@@ -65,8 +47,8 @@ func TestUsesCustomAnnotations(t *testing.T) {
 	})
 
 	for _, request := range logstash.Requests() {
-		if request.Username != "monitor" || request.Password != "s3cret" {
-			t.Errorf("expected credentials from the custom annotations, got %+v", request)
+		if request.HasAuth {
+			t.Errorf("unexpected authentication from annotations")
 		}
 	}
 }

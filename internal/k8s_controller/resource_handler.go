@@ -85,12 +85,10 @@ func (h *BaseResourceHandler) extractLogstashInfo(annotations map[string]string,
 		Name: resourceName,
 	}
 
-	// Use basic authentication if the credentials annotations are set
-	if username := annotations[h.config.LogstashUsernameAnnotation]; username != "" {
-		instance.BasicAuth = &config.ClientAuthConfig{
-			Username: username,
-			Password: annotations[h.config.LogstashPasswordAnnotation],
-		}
+	// Never silently downgrade a resource requesting authenticated scraping.
+	if annotations[h.config.LogstashUsernameAnnotation] != "" || annotations[h.config.LogstashPasswordAnnotation] != "" {
+		slog.Warn("credential annotations unsupported; configure a static target with password_file", "instance", resourceName)
+		return "", nil
 	}
 
 	// Configure TLS if the URL is HTTPS

@@ -170,3 +170,25 @@ tests:
             logstash:
               instances:
                 - url: http://custom:9600
+
+  - it: rejects inline target passwords
+    set:
+      logstash.instances:
+        - url: https://logstash:9600
+          basic_auth:
+            password: example
+    asserts:
+      - failedTemplate:
+          errorMessage: mount a Secret and use password_file instead of inline credentials
+
+  - it: rejects inline users in custom config
+    set:
+      customConfig.enabled: true
+      customConfig.config: |
+        server:
+          basic_auth:
+            users:
+              reader: example
+    asserts:
+      - failedTemplate:
+          errorMessage: mount a Secret and use users_file instead of inline users

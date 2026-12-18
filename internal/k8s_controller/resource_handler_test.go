@@ -38,7 +38,7 @@ func TestExtractLogstashInfo(t *testing.T) {
 		}
 	})
 
-	t.Run("uses_the_credentials_annotations", func(t *testing.T) {
+	t.Run("rejects_credentials_annotations", func(t *testing.T) {
 		t.Parallel()
 
 		_, instance := handler.extractLogstashInfo(map[string]string{
@@ -47,11 +47,8 @@ func TestExtractLogstashInfo(t *testing.T) {
 			"logstash-exporter.io/password": "secret",
 		}, "default/logstash-0")
 
-		if instance.BasicAuth == nil {
-			t.Fatal("expected basic authentication to be configured")
-		}
-		if instance.BasicAuth.Username != "monitoring" || instance.BasicAuth.Password != "secret" {
-			t.Errorf("expected the annotated credentials, got %+v", instance.BasicAuth)
+		if instance != nil {
+			t.Error("accepted credentials in annotations")
 		}
 	})
 

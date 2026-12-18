@@ -1,6 +1,22 @@
 {{- if hasKey .Values "kubernetes" }}
 {{- fail "kubernetes is not a top-level value, configure the Kubernetes controller under logstash.kubernetes" }}
 {{- end }}
+{{- $instances := .Values.logstash.instances }}
+{{- if .Values.customConfig.enabled }}
+  {{- $cfg := fromYaml .Values.customConfig.config }}
+  {{- if hasKey $cfg "Error" }}{{ fail "invalid custom configuration" }}{{ end }}
+  {{- if hasKey (($cfg.server).basic_auth | default dict) "users" }}
+    {{- fail "mount a Secret and use users_file instead of inline users" }}
+  {{- end }}
+  {{- $instances = ($cfg.logstash).instances }}
+{{- else if .Values.logstash.kubernetes.enabled }}
+  {{- $instances = list }}
+{{- end }}
+{{- range $instance := $instances }}
+  {{- if or (hasKey ($instance.basic_auth | default dict) "password") (regexMatch "[@?#]" ($instance.url | default "")) }}
+    {{- fail "mount a Secret and use password_file instead of inline credentials" }}
+  {{- end }}
+{{- end }}
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -74,10 +74,9 @@ To use this mode:
        # $(pod_ip) is replaced with the IP of the annotated pod. Do not use
        # localhost: the URL is scraped from the exporter's pod.
        logstash-exporter.io/url: "http://$(pod_ip):9600"
-       # Optional auth credentials
-       logstash-exporter.io/username: "user"
-       logstash-exporter.io/password: "pass"
    ```
+
+   Credential annotations disable discovery for that resource. Use [mounted Secrets](docs/security-upgrade.md) for authenticated targets.
 
    Logstash must serve its API on the pod IP, for example with `api.http.host: 0.0.0.0` in `logstash.yml`.
 
