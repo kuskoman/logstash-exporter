@@ -72,8 +72,11 @@ func (c *NodeinfoCollector) Collect(ctx context.Context, ch chan<- prometheus.Me
 
 	errorChannel := make(chan error, len(c.clients))
 
+	slots := make(chan struct{}, 8)
 	for _, client := range c.clients {
+		slots <- struct{}{}
 		go func(client logstash_client.Client) {
+			defer func() { <-slots }()
 			err := c.collectSingleInstance(client, ctx, ch)
 			if err != nil {
 				errorChannel <- err

@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
 	"github.com/kuskoman/logstash-exporter/internal/config"
@@ -19,7 +20,7 @@ func NewAppServer(cfg *config.Config) *http.Server {
 	var health http.Handler = getHealthCheck(cfg.Logstash.Instances, cfg.Logstash.HttpTimeout)
 
 	mux := http.NewServeMux()
-	handler := promhttp.Handler()
+	handler := promhttp.InstrumentMetricHandler(prometheus.DefaultRegisterer, promhttp.HandlerFor(prometheus.DefaultGatherer, promhttp.HandlerOpts{MaxRequestsInFlight: 4}))
 
 	// Configure basic authentication if enabled
 	if cfg.Server.BasicAuth != nil {

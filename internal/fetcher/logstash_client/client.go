@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -96,7 +97,16 @@ func getMetrics[T any](ctx context.Context, client *http.Client, endpoint string
 func deserializeHttpResponse[T any](response *http.Response) (*T, error) {
 	var result T
 
-	err := json.NewDecoder(response.Body).Decode(&result)
+	// The transport decompresses gzip before this limit is applied.
+	const maxBytes = 16 << 20
+	body := &io.LimitedReader{R: response.Body, N: maxBytes + 1}
+	err := json.NewDecoder(body).Decode(&result)
+	if err == nil {
+		_, err = io.Copy(io.Discard, body)
+	}
+	if body.N == 0 {
+		return nil, fmt.Errorf("Logstash response exceeds %d bytes", maxBytes)
+	}
 	if err != nil {
 		return nil, err
 	}

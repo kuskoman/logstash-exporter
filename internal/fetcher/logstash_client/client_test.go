@@ -232,3 +232,11 @@ func (e *errorReader) Read(p []byte) (n int, err error) {
 func (e *errorReader) Close() error {
 	return nil
 }
+
+func TestOversizedResponse(t *testing.T) {
+	t.Parallel()
+	body := io.MultiReader(strings.NewReader("{}"), strings.NewReader(strings.Repeat(" ", 16<<20)))
+	if _, err := deserializeHttpResponse[TestResponse](&http.Response{Body: io.NopCloser(body)}); err == nil {
+		t.Error("accepted oversized response")
+	}
+}
