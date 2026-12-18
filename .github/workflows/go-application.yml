@@ -65,10 +65,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install Node 24
+      - name: Install Node 26
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Install README generator
         run: make install-helm-readme
@@ -109,7 +109,7 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Lint Helm chart
         working-directory: ./chart
@@ -125,7 +125,7 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Template Helm chart
         working-directory: ./chart
@@ -141,7 +141,7 @@ jobs:
       - name: Install Compose
         uses: ndeloof/install-compose-action@v0.0.1
         with:
-          version: v5.6.0
+          version: v5.8.1
           legacy: true
 
       - name: Print compose version
@@ -386,14 +386,14 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Include current chart versions
         working-directory: .helm/logstash-integration-test-chart
         run: helm dependency update
 
       - name: Create k8s Kind Cluster
-        uses: helm/kind-action@v1.15.1
+        uses: helm/kind-action@v1.15.2
         with:
           cluster_name: kind-chart-testing
 

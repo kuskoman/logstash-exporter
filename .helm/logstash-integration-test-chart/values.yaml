@@ -1,6 +1,6 @@
 logstash:
   enabled: true
-  imageTag: "9.5.5"
+  imageTag: "9.6.0"
   config: |
     input {
         generator {
