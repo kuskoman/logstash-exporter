@@ -105,3 +105,25 @@ func (t *basicAuthTransport) RoundTrip(req *http.Request) (*http.Response, error
 
 // RejectRedirect keeps authentication and requests on the configured origin.
 func RejectRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+
+// ScrapeClient preserves an unavailable target in metrics without ever
+// contacting it if TLS or authentication setup failed.
+func ScrapeClient(instance *config.LogstashInstance, timeout time.Duration) *http.Client {
+	client, err := ConfigureHTTPClientFromLogstashInstance(instance, timeout)
+	if err != nil {
+		return &http.Client{Transport: failedTransport{err}}
+	}
+	client.CheckRedirect = RejectRedirect
+	if auth := instance.BasicAuth; auth != nil {
+		password, err := auth.GetPassword()
+		if err != nil {
+			return &http.Client{Transport: failedTransport{err}}
+		}
+		ConfigureBasicAuth(client, auth.Username, password)
+	}
+	return client
+}
+
+type failedTransport struct{ err error }
+
+func (f failedTransport) RoundTrip(*http.Request) (*http.Response, error) { return nil, f.err }

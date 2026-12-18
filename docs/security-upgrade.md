@@ -5,3 +5,5 @@
 - **SEC-03** Discovered HTTPS targets must present valid certificates. Mount a private CA bundle and set SSL_CERT_FILE in the controller for private issuers.
 
 - **SEC-09** HTTP defaults are 5s for headers, 15s for reads, 60s idle and at least 30s for writes. Positive read and write settings still override the defaults.
+
+- **SEC-08** Correct missing password files and invalid CAs before reloading. Failed clients now report down without sending requests.

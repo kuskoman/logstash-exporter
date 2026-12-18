@@ -36,37 +36,9 @@ func getClientsForEndpoints(instances []*config.LogstashInstance, timeout time.D
 	clients := make([]logstash_client.Client, len(instances))
 
 	for i, instance := range instances {
-		var client logstash_client.Client
-		var err error
+		httpClient := tls.ScrapeClient(instance, timeout)
+		clients[i] = logstash_client.NewClientWithHTTPClient(instance.Host, httpClient, instance.Name)
 
-		// Create an HTTP client based on the instance configuration
-		httpClient, err := tls.ConfigureHTTPClientFromLogstashInstance(instance, timeout)
-		if err != nil {
-			slog.Error("Failed to configure TLS client", "error", err)
-			// Fall back to standard client
-			client = logstash_client.NewClient(instance.Host, instance.Name)
-			clients[i] = client
-			continue
-		}
-
-		// If there's basic auth configuration, add it
-		if instance.BasicAuth != nil {
-			password, err := instance.BasicAuth.GetPassword()
-			if err != nil {
-				slog.Error("Failed to get authentication password", "error", err)
-				// Continue with a standard client as fallback
-				client = logstash_client.NewClient(instance.Host, instance.Name)
-				clients[i] = client
-				continue
-			}
-
-			// Add basic auth to the HTTP client
-			httpClient = tls.ConfigureBasicAuth(httpClient, instance.BasicAuth.Username, password)
-		}
-
-		// Create a client with the configured HTTP client
-		client = logstash_client.NewClientWithHTTPClient(instance.Host, httpClient, instance.Name)
-		clients[i] = client
 	}
 
 	return clients
