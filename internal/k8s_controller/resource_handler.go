@@ -92,9 +92,7 @@ func (h *BaseResourceHandler) extractLogstashInfo(annotations map[string]string,
 
 	// Configure TLS if the URL is HTTPS
 	if strings.HasPrefix(logstashURL, "https://") {
-		instance.TLSConfig = &config.TLSClientConfig{
-			InsecureSkipVerify: true, // Default to insecure for discovered instances
-		}
+		instance.TLSConfig = &config.TLSClientConfig{}
 	}
 
 	return resourceName, instance

@@ -55,15 +55,15 @@ func TestExtractLogstashInfo(t *testing.T) {
 		}
 	})
 
-	t.Run("uses_tls_without_verification_for_https", func(t *testing.T) {
+	t.Run("verifies_https", func(t *testing.T) {
 		t.Parallel()
 
 		_, instance := handler.extractLogstashInfo(map[string]string{
 			"logstash-exporter.io/url": "https://logstash:9600",
 		}, "default/logstash-0")
 
-		if instance.TLSConfig == nil || !instance.TLSConfig.InsecureSkipVerify {
-			t.Errorf("expected TLS without certificate verification, got %+v", instance.TLSConfig)
+		if instance.TLSConfig == nil || instance.TLSConfig.InsecureSkipVerify {
+			t.Errorf("expected TLS with certificate verification, got %+v", instance.TLSConfig)
 		}
 	})
 }

@@ -24,6 +24,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo \
 FROM scratch AS release
 
 COPY --from=build /app/user /etc/passwd
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 COPY --from=build /app/controller /app/controller
 
 EXPOSE 9198
