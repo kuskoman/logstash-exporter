@@ -5,7 +5,7 @@ type: application
 version: 0.1.0
 dependencies:
   - name: prometheus
-    version: "^29.37.0"
+    version: "^31.3.1"
     repository: https://prometheus-community.github.io/helm-charts
     condition: prometheus.enabled
   - name: logstash-exporter
