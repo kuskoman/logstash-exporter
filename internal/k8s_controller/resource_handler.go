@@ -72,7 +72,7 @@ func (h *BaseResourceHandler) Stop() {
 // extractLogstashInfo extracts Logstash connection info from object annotations
 func (h *BaseResourceHandler) extractLogstashInfo(annotations map[string]string, resourceName string) (string, *config.LogstashInstance) {
 	logstashURL, ok := annotations[h.config.LogstashURLAnnotation]
-	if !ok {
+	if !ok || !config.ValidEndpoint(logstashURL) {
 		return "", nil
 	}
 
@@ -212,8 +212,7 @@ func (h *PodResourceHandler) onPodUpdate(oldObj, newObj interface{}) {
 		h.removePod(newPod)
 	case newInstance != nil && !reflect.DeepEqual(oldInstance, newInstance):
 		slog.Info("discovered logstash instance from pod annotation",
-			"instance", resourceName,
-			"url", newInstance.Host)
+			"instance", resourceName)
 		h.collectorMgr.AddInstance(resourceName, newInstance)
 	}
 }
@@ -247,8 +246,7 @@ func (h *PodResourceHandler) processPod(pod *corev1.Pod) {
 	}
 
 	slog.Info("discovered logstash instance from pod annotation",
-		"instance", resourceName,
-		"url", instance.Host)
+		"instance", resourceName)
 
 	// Add the instance to the collector manager
 	h.collectorMgr.AddInstance(resourceName, instance)
@@ -278,9 +276,7 @@ func (h *PodResourceHandler) podInstance(pod *corev1.Pod) (string, *config.Logst
 			instance.Host = replacedURL
 		} else {
 			slog.Warn("failed to parse URL after pod_ip replacement",
-				"instance", instanceName,
-				"url", replacedURL,
-				"error", err)
+				"instance", instanceName)
 			return "", nil
 		}
 	}
@@ -408,8 +404,7 @@ func (h *ServiceResourceHandler) onServiceUpdate(oldObj, newObj interface{}) {
 		h.removeService(newService)
 	case newInstance != nil && !reflect.DeepEqual(oldInstance, newInstance):
 		slog.Info("discovered logstash instance from service annotation",
-			"instance", resourceName,
-			"url", newInstance.Host)
+			"instance", resourceName)
 		h.collectorMgr.AddInstance(resourceName, newInstance)
 	}
 }
@@ -450,8 +445,7 @@ func (h *ServiceResourceHandler) processService(service *corev1.Service) {
 	}
 
 	slog.Info("discovered logstash instance from service annotation",
-		"instance", resourceName,
-		"url", instance.Host)
+		"instance", resourceName)
 
 	// Add the instance to the collector manager
 	h.collectorMgr.AddInstance(resourceName, instance)

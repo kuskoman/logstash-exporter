@@ -3,6 +3,7 @@ package config
 import (
 	"fmt"
 	"log/slog"
+	"net/url"
 	"os"
 	"reflect"
 	"strings"
@@ -353,6 +354,9 @@ func (config *Config) Validate() error {
 
 	// Validate each Logstash instance
 	for i, instance := range config.Logstash.Instances {
+		if instance == nil || !ValidEndpoint(instance.Host) {
+			return fmt.Errorf("invalid Logstash instance %d URL: expected HTTP(S) without credentials, query or fragment", i)
+		}
 		if err := instance.ValidateClientTLS(); err != nil {
 			return fmt.Errorf("invalid Logstash instance %d TLS configuration: %w", i, err)
 		}
@@ -394,4 +398,10 @@ func (c *ClientAuthConfig) ValidateClientAuth() error {
 	}
 
 	return nil
+}
+
+// ValidEndpoint excludes secrets from URLs used as metric labels.
+func ValidEndpoint(raw string) bool {
+	u, err := url.Parse(raw)
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Hostname() != "" && u.User == nil && !strings.ContainsAny(raw, "?#")
 }

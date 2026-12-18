@@ -279,3 +279,13 @@ func TestConfig_Validate(t *testing.T) {
 		expectError(t, config.Validate(), "invalid Logstash instance 1")
 	})
 }
+
+func TestRejectSensitiveEndpoints(t *testing.T) {
+	t.Parallel()
+	for _, raw := range []string{"http://user:secret@example.com", "https://example.com?token=secret", "https://example.com/#secret"} {
+		cfg := Config{Logstash: LogstashConfig{Instances: []*LogstashInstance{{Host: raw}}}}
+		if err := cfg.Validate(); err == nil || strings.Contains(err.Error(), "secret") {
+			t.Error("expected redacted validation error")
+		}
+	}
+}

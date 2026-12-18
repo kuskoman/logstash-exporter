@@ -63,10 +63,7 @@ func getHealthCheck(logstashUrls []string, httpTimeout time.Duration) func(http.
 		close(errorsChan)
 
 		if len(errorsChan) > 0 {
-			w.WriteHeader(http.StatusInternalServerError)
-			for err := range errorsChan {
-				http.Error(w, err.Error(), http.StatusInternalServerError)
-			}
+			http.Error(w, "upstream unavailable", http.StatusInternalServerError)
 			return
 		}
 

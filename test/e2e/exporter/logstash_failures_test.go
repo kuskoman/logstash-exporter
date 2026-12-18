@@ -118,8 +118,8 @@ func TestLogstashFailures(t *testing.T) {
 				if healthy != failure.expectedHealthy {
 					t.Errorf("expected healthy=%v, got status %d: %s", failure.expectedHealthy, resp.StatusCode, resp.Body)
 				}
-				if !failure.expectedHealthy && !strings.Contains(resp.Body, broken.URL()) {
-					t.Errorf("expected the healthcheck error to name %s, got %q", broken.URL(), resp.Body)
+				if !failure.expectedHealthy && strings.Contains(resp.Body, broken.URL()) {
+					t.Errorf("healthcheck error leaked %s, got %q", broken.URL(), resp.Body)
 				}
 			})
 		})
@@ -231,7 +231,7 @@ func TestSlowLogstash(t *testing.T) {
 		assertInstanceUp(t, metrics, fast.URL(), 1)
 	})
 
-	t.Run("healthcheck_times_out_and_reports_the_slow_instance", func(t *testing.T) {
+	t.Run("healthcheck_times_out_and_redacts_the_slow_instance", func(t *testing.T) {
 		start := time.Now()
 		resp, err := exporter.Get("/healthcheck")
 		if err != nil {
@@ -243,8 +243,8 @@ func TestSlowLogstash(t *testing.T) {
 		if resp.StatusCode != http.StatusInternalServerError {
 			t.Errorf("expected status 500, got %d", resp.StatusCode)
 		}
-		if !strings.Contains(resp.Body, slow.URL()) {
-			t.Errorf("expected the error to name %s, got %q", slow.URL(), resp.Body)
+		if strings.Contains(resp.Body, slow.URL()) {
+			t.Errorf("error leaked %s, got %q", slow.URL(), resp.Body)
 		}
 	})
 }

@@ -7,3 +7,5 @@
 - **SEC-09** HTTP defaults are 5s for headers, 15s for reads, 60s idle and at least 30s for writes. Positive read and write settings still override the defaults.
 
 - **SEC-08** Correct missing password files and invalid CAs before reloading. Failed clients now report down without sending requests.
+
+- **SEC-04** Use basic_auth instead of URL credentials. Userinfo, queries and fragments are rejected. Keep secrets out of paths and names, which remain public labels.
