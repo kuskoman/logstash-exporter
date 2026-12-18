@@ -43,13 +43,18 @@ func NewAppServer(cfg *config.Config) *http.Server {
 	listenUrl := fmt.Sprintf("%s:%d", host, port)
 
 	server := &http.Server{
-		Addr:    listenUrl,
-		Handler: mux,
+		Addr:              listenUrl,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       15 * time.Second,
+		WriteTimeout:      max(30*time.Second, cfg.Logstash.HttpTimeout+10*time.Second),
+		IdleTimeout:       60 * time.Second,
 	}
 
 	// Configure read and write timeouts if specified
 	if cfg.Server.ReadTimeout > 0 {
 		server.ReadTimeout = time.Duration(cfg.Server.ReadTimeout) * time.Second
+		server.ReadHeaderTimeout = min(server.ReadHeaderTimeout, server.ReadTimeout)
 	}
 	if cfg.Server.WriteTimeout > 0 {
 		server.WriteTimeout = time.Duration(cfg.Server.WriteTimeout) * time.Second
