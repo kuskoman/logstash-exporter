@@ -74,15 +74,16 @@ func TestServerBasicAuth(t *testing.T) {
 		})
 	})
 
-	t.Run("keeps_version_and_healthcheck_public", func(t *testing.T) {
-		for _, path := range []string{"/version", "/healthcheck"} {
+	t.Run("protects_health_and_keeps_version_public", func(t *testing.T) {
+		for path, want := range map[string]int{"/version": 200, "/healthcheck": 401} {
 			resp, err := exporter.Get(path)
-			if err != nil {
-				t.Fatal(err)
+			if err != nil || resp.StatusCode != want {
+				t.Errorf("%s expected %d, got %v (%v)", path, want, resp, err)
 			}
-			if resp.StatusCode != http.StatusOK {
-				t.Errorf("expected %s to return 200 without credentials, got %d", path, resp.StatusCode)
-			}
+		}
+		resp, err := exporter.GetWithAuth("/healthcheck", "prometheus", "secret")
+		if err != nil || resp.StatusCode != 200 {
+			t.Errorf("authenticated probe failed: %v (%v)", resp, err)
 		}
 	})
 }

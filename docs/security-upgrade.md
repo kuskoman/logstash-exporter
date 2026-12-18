@@ -9,3 +9,5 @@
 - **SEC-08** Correct missing password files and invalid CAs before reloading. Failed clients now report down without sending requests.
 
 - **SEC-04** Use basic_auth instead of URL credentials. Userinfo, queries and fragments are rejected. Keep secrets out of paths and names, which remain public labels.
+
+- **SEC-05** Use /version for public liveness. Configure probe credentials for /healthcheck when Basic Auth is enabled. Checks share one deadline, run at most eight requests concurrently and cache results for one second.

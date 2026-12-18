@@ -16,7 +16,7 @@ import (
 // to the server's mux. The prometheus handler is managed under the
 // hood by the prometheus client library.
 func NewAppServer(cfg *config.Config) *http.Server {
-	logstashUrls := convertInstancesToUrls(cfg.Logstash.Instances)
+	var health http.Handler = getHealthCheck(cfg.Logstash.Instances, cfg.Logstash.HttpTimeout)
 
 	mux := http.NewServeMux()
 	handler := promhttp.Handler()
@@ -29,6 +29,7 @@ func NewAppServer(cfg *config.Config) *http.Server {
 		}
 
 		handler = customtls.MultiUserAuthMiddleware(handler, users)
+		health = customtls.MultiUserAuthMiddleware(health, users)
 	}
 
 	mux.Handle("/metrics", handler)
@@ -36,7 +37,7 @@ func NewAppServer(cfg *config.Config) *http.Server {
 		http.Redirect(w, r, "/metrics", http.StatusMovedPermanently)
 	})
 
-	mux.HandleFunc("/healthcheck", getHealthCheck(logstashUrls, cfg.Logstash.HttpTimeout))
+	mux.Handle("/healthcheck", health)
 	mux.HandleFunc("/version", getVersionInfoHandler(config.GetVersionInfo()))
 
 	host, port := cfg.Server.Host, cfg.Server.Port

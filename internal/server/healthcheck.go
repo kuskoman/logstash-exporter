@@ -2,71 +2,74 @@ package server
 
 import (
 	"context"
-	"fmt"
-	"log/slog"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/kuskoman/logstash-exporter/internal/config"
 	"github.com/kuskoman/logstash-exporter/internal/tls"
 )
 
-func convertInstancesToUrls(instances []*config.LogstashInstance) []string {
-	urls := make([]string, len(instances))
-	for i, server := range instances {
-		urls[i] = server.Host
+func getHealthCheck(instances []*config.LogstashInstance, timeout time.Duration) http.HandlerFunc {
+	clients := make([]*http.Client, len(instances))
+	for i, instance := range instances {
+		clients[i] = tls.ScrapeClient(instance, timeout)
 	}
-
-	return urls
-}
-
-func getHealthCheck(logstashUrls []string, httpTimeout time.Duration) func(http.ResponseWriter, *http.Request) {
-	client := &http.Client{CheckRedirect: tls.RejectRedirect}
-
+	var mu sync.Mutex
+	var expires time.Time
+	var healthy bool
 	return func(w http.ResponseWriter, r *http.Request) {
-		var wg sync.WaitGroup
-		errorsChan := make(chan error, len(logstashUrls))
-
-		for _, url := range logstashUrls {
-			wg.Add(1)
-			go func(url string) {
-				defer wg.Done()
-				ctx, cancel := context.WithTimeout(r.Context(), httpTimeout)
-				defer cancel()
-
-				req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
-				if err != nil {
-					errorsChan <- fmt.Errorf("error creating request for %s: %v", url, err)
-					return
-				}
-
-				resp, err := client.Do(req)
-				if err != nil {
-					errorsChan <- fmt.Errorf("error making request to %s: %v", url, err)
-					return
-				}
-				defer func() {
-					if err := resp.Body.Close(); err != nil {
-						slog.Error("failed to close response body", "error", err)
-					}
-				}()
-
-				if resp.StatusCode != http.StatusOK {
-					errorsChan <- fmt.Errorf("%s returned status %d", url, resp.StatusCode)
-					return
-				}
-			}(url)
+		if !mu.TryLock() {
+			http.Error(w, "check in progress", http.StatusServiceUnavailable)
+			return
 		}
-
-		wg.Wait()
-		close(errorsChan)
-
-		if len(errorsChan) > 0 {
+		defer mu.Unlock()
+		if time.Now().After(expires) {
+			ctx, cancel := context.WithTimeout(r.Context(), timeout)
+			defer cancel()
+			healthy = checkTargets(ctx, instances, clients)
+			if r.Context().Err() == nil {
+				expires = time.Now().Add(time.Second)
+			}
+		}
+		if !healthy {
 			http.Error(w, "upstream unavailable", http.StatusInternalServerError)
 			return
 		}
-
 		w.WriteHeader(http.StatusOK)
 	}
+}
+
+// Bound fan-out and share one deadline across the entire probe.
+func checkTargets(ctx context.Context, instances []*config.LogstashInstance, clients []*http.Client) bool {
+	var wg sync.WaitGroup
+	var failed atomic.Bool
+	slots := make(chan struct{}, 8)
+	for i, instance := range instances {
+		slots <- struct{}{}
+		if ctx.Err() != nil {
+			failed.Store(true)
+			break
+		}
+		wg.Go(func() {
+			defer func() { <-slots }()
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, instance.Host, nil)
+			if err != nil {
+				failed.Store(true)
+				return
+			}
+			resp, err := clients[i].Do(req)
+			if err != nil {
+				failed.Store(true)
+				return
+			}
+			_ = resp.Body.Close()
+			if resp.StatusCode != http.StatusOK {
+				failed.Store(true)
+			}
+		})
+	}
+	wg.Wait()
+	return !failed.Load()
 }

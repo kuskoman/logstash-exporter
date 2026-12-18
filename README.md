@@ -185,7 +185,7 @@ The chart's parameters are documented in its [README](./chart/README.md).
 ### Endpoints
 
 - `/metrics`: Exposes metrics in Prometheus format.
-- `/healthcheck`: Returns 200 if app runs properly and the connection with all logstash instanses is established.
+- `/healthcheck`: Checks static targets with their configured credentials and TLS settings. Basic Auth protects this endpoint when enabled. Results are cached for one second. Concurrent checks may return 503.
 - `/version`: Gives the information about the logstash-exporter build in json format.
 - `/*`: Returns a 302 redirect to `/metrics`.
 
