@@ -102,10 +102,10 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Install Node 24
+      - name: Install Node 26
         uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
 
       - name: Install README generator
         run: make install-helm-readme
@@ -139,7 +139,7 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Lint Helm chart
         working-directory: ./chart
@@ -155,7 +155,7 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Template Helm chart
         working-directory: ./chart
@@ -171,10 +171,10 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Install Helm unittest plugin
-        run: helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.2.1 --verify=false
+        run: helm plugin install https://github.com/helm-unittest/helm-unittest --version v1.3.0 --verify=false
 
       - name: Run Helm unit tests
         run: make helm-test
@@ -487,7 +487,7 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Include current chart versions
         working-directory: .helm/logstash-integration-test-chart
@@ -557,7 +557,7 @@ jobs:
       - name: Install Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Create kind cluster
         uses: helm/kind-action@v1.15.2
@@ -697,7 +697,7 @@ jobs:
       - name: Set up Helm
         uses: azure/setup-helm@v5
         with:
-          version: v4.3.1
+          version: v4.3.3
 
       - name: Run chart-releaser
         uses: helm/chart-releaser-action@v1

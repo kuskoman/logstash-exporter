@@ -151,7 +151,7 @@ func (h *PodResourceHandler) Start(ctx context.Context, namespaces []string) err
 		}
 
 		informer := cache.NewSharedIndexInformer(
-			podListWatcher,
+			cache.ToListWatcherWithWatchListSemantics(podListWatcher, h.client),
 			&corev1.Pod{},
 			h.config.ResyncPeriod,
 			cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},
@@ -350,7 +350,7 @@ func (h *ServiceResourceHandler) Start(ctx context.Context, namespaces []string)
 		}
 
 		informer := cache.NewSharedIndexInformer(
-			serviceListWatcher,
+			cache.ToListWatcherWithWatchListSemantics(serviceListWatcher, h.client),
 			&corev1.Service{},
 			h.config.ResyncPeriod,
 			cache.Indexers{cache.NamespaceIndex: cache.MetaNamespaceIndexFunc},

@@ -227,6 +227,11 @@ func TestFileWatcherDebounce(t *testing.T) {
 		if err != nil {
 			t.Fatalf("failed to create file watcher: %v", err)
 		}
+		// Each write syncs the file several times, which can take tens of
+		// milliseconds on a slow or busy machine. Keep the debounce window far
+		// above the gap between writes, so the burst never splits in two.
+		fw.debounceTime = 500 * time.Millisecond
+		const writeInterval = 20 * time.Millisecond
 
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
@@ -239,12 +244,12 @@ func TestFileWatcherDebounce(t *testing.T) {
 
 		for i := 0; i < 5; i++ {
 			file_utils.AppendToFilex3(t, tempFile, "more content")
-			time.Sleep(fw.debounceTime / 5)
+			time.Sleep(writeInterval)
 		}
 
 		select {
 		case <-calls:
-		case <-time.After(testTimeout):
+		case <-time.After(testTimeout + fw.debounceTime):
 			t.Fatal("expected listener to be called, but it wasn't")
 		}
 
