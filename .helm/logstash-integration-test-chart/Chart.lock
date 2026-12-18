@@ -7,9 +7,9 @@ dependencies:
   version: 11.4.29
 - name: prometheus
   repository: https://prometheus-community.github.io/helm-charts
-  version: 29.37.0
+  version: 31.3.1
 - name: logstash-exporter
   repository: file://../../chart/
-  version: 1.6.1
-digest: sha256:c86517b04bd0efbc83af2485baf9ab6078a3e09f90b280a8931f4c1054bedd7e
-generated: "2026-10-20T14:19:07.704919637Z"
+  version: 1.9.2
+digest: sha256:7214100a513f032946a9e51f4bafd55b8798ac6cd2e7dc3d3e859c55b7316a8c
+generated: "2026-12-18T13:16:19.069221546Z"
