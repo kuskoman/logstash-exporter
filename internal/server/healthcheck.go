@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/kuskoman/logstash-exporter/internal/config"
+	"github.com/kuskoman/logstash-exporter/internal/tls"
 )
 
 func convertInstancesToUrls(instances []*config.LogstashInstance) []string {
@@ -21,7 +22,7 @@ func convertInstancesToUrls(instances []*config.LogstashInstance) []string {
 }
 
 func getHealthCheck(logstashUrls []string, httpTimeout time.Duration) func(http.ResponseWriter, *http.Request) {
-	client := &http.Client{}
+	client := &http.Client{CheckRedirect: tls.RejectRedirect}
 
 	return func(w http.ResponseWriter, r *http.Request) {
 		var wg sync.WaitGroup

@@ -75,6 +75,7 @@ func ConfigureBasicAuth(client *http.Client, username, password string) *http.Cl
 	}
 
 	// Create a new transport that wraps the existing one and adds basic auth
+	client.CheckRedirect = RejectRedirect
 	client.Transport = &basicAuthTransport{
 		username:  username,
 		password:  password,
@@ -101,3 +102,6 @@ func (t *basicAuthTransport) RoundTrip(req *http.Request) (*http.Response, error
 	// Pass the request to the underlying transport
 	return t.transport.RoundTrip(req2)
 }
+
+// RejectRedirect keeps authentication and requests on the configured origin.
+func RejectRedirect(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

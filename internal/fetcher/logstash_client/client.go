@@ -3,6 +3,7 @@ package logstash_client
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"regexp"
@@ -73,7 +74,9 @@ func getMetrics[T any](ctx context.Context, client *http.Client, endpoint string
 		return nil, err
 	}
 
-	resp, err := client.Do(req)
+	requestClient := *client
+	requestClient.CheckRedirect = customtls.RejectRedirect
+	resp, err := requestClient.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -84,6 +87,9 @@ func getMetrics[T any](ctx context.Context, client *http.Client, endpoint string
 		}
 	}()
 
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("Logstash returned HTTP %d", resp.StatusCode)
+	}
 	return deserializeHttpResponse[T](resp)
 }
 
