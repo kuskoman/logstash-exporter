@@ -1,6 +1,7 @@
 package tls
 
 import (
+	"golang.org/x/crypto/bcrypt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -80,4 +81,23 @@ func TestMultiUserAuthMiddleware(t *testing.T) {
 			t.Errorf("Expected status code %d, got %d", http.StatusOK, w.Code)
 		}
 	})
+}
+
+func TestBcryptAuthentication(t *testing.T) {
+	t.Parallel()
+	hash, err := bcrypt.GenerateFromPassword([]byte("secret"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := "{bcrypt}" + string(hash)
+	h := MultiUserAuthMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }), map[string]string{"reader": stored})
+	for password, want := range map[string]int{"secret": 200, stored: 401, "wrong": 401} {
+		r := httptest.NewRequest("GET", "/", nil)
+		r.SetBasicAuth("reader", password)
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Errorf("want %d got %d", want, w.Code)
+		}
+	}
 }

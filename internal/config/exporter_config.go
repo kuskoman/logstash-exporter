@@ -274,7 +274,7 @@ func readUsersFile(filepath string) (map[string]string, error) {
 	lines := strings.Split(string(content), "\n")
 	users := make(map[string]string)
 
-	for _, line := range lines {
+	for i, line := range lines {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -282,7 +282,7 @@ func readUsersFile(filepath string) (map[string]string, error) {
 
 		parts := strings.SplitN(line, ":", 2)
 		if len(parts) != 2 {
-			return nil, fmt.Errorf("invalid line in users file: %s", line)
+			return nil, fmt.Errorf("invalid line in users file at line %d", i+1)
 		}
 
 		username := strings.TrimSpace(parts[0])

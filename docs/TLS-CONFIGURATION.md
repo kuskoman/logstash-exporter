@@ -26,15 +26,15 @@ server:
 
 ### Basic Authentication
 
-You can secure the metrics endpoint with basic authentication:
+Enable HTTPS before using Basic Auth. It protects both `/metrics` and
+`/healthcheck`. Mount a users file with one `username:{bcrypt}<hash>` entry per
+line. Use bcrypt passwords up to 72 bytes. Legacy plaintext entries are still
+accepted. To generate an entry interactively with Apache htpasswd, run
+`htpasswd -nBC 12 prometheus | sed 's/:/:{bcrypt}/'`.
 
 ```yaml
 server:
   basic_auth:
-    users:
-      prometheus: secure_password
-      admin: admin_password
-    # Or use a users file
     users_file: /path/to/users_file
 ```
 

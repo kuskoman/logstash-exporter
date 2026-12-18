@@ -8,6 +8,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.74.0
+	golang.org/x/crypto v0.61.0
 	gopkg.in/yaml.v2 v2.4.0
 	k8s.io/api v0.38.0
 	k8s.io/apimachinery v0.38.0

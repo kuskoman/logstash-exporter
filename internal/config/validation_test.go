@@ -61,6 +61,9 @@ func TestBasicAuthConfig_GetUsers(t *testing.T) {
 
 		_, err := (&BasicAuthConfig{UsersFile: writeTestFile(t, "no-colon-here\n")}).GetUsers()
 		expectError(t, err, "invalid line in users file")
+		if strings.Contains(err.Error(), "no-colon-here") {
+			t.Error("error contains credential data")
+		}
 	})
 
 	t.Run("returns_an_error_for_a_missing_users_file", func(t *testing.T) {

@@ -47,3 +47,5 @@ instance under `logstash.instances` alongside `kubernetes.enabled: true` in
 credentials the same way using `server.basic_auth.users_file`.
 
 - **SEC-07** Remove credentials from annotations before rollout. Resources requesting annotation auth are skipped. The chart rejects inline passwords and server users.
+
+- **SEC-11** Use HTTPS and migrate users_file entries to the {bcrypt} format documented in TLS-CONFIGURATION.md. Legacy plaintext passwords are compared using fixed-size digests.
