@@ -255,23 +255,6 @@ func newNamespace(t *testing.T, prefix string) string {
 	return namespace.Name
 }
 
-// createNamedNamespace creates a namespace with a fixed name, for the
-// namespace that a controller was configured to watch
-func createNamedNamespace(t *testing.T, name string) {
-	t.Helper()
-
-	client, _ := setup(t)
-	_, err := client.CoreV1().Namespaces().Create(context.Background(), &corev1.Namespace{
-		ObjectMeta: metav1.ObjectMeta{Name: name},
-	}, metav1.CreateOptions{})
-	if err != nil {
-		t.Fatalf("failed to create namespace %s: %v", name, err)
-	}
-	t.Cleanup(func() { deleteNamespace(t, name) })
-
-	createMockConfig(t, name)
-}
-
 func deleteNamespace(t *testing.T, name string) {
 	if t.Failed() {
 		t.Logf("keeping namespace %s of the failed test", name)

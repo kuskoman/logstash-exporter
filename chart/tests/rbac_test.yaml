@@ -23,6 +23,7 @@ tests:
     set:
       rbac.create: true
       serviceAccount.create: true
+      serviceAccount.enabled: true
     documentIndex: 0
     asserts:
       - hasDocuments:
@@ -48,6 +49,7 @@ tests:
     set:
       rbac.create: true
       serviceAccount.create: true
+      serviceAccount.enabled: true
     documentIndex: 1
     asserts:
       - isKind:
@@ -72,6 +74,7 @@ tests:
     set:
       rbac.create: true
       serviceAccount.create: true
+      serviceAccount.enabled: true
       serviceAccount.name: custom-sa
     documentIndex: 1
     asserts:
@@ -86,6 +89,7 @@ tests:
     set:
       rbac.create: true
       serviceAccount.create: true
+      serviceAccount.enabled: true
       rbac.rules:
         - apiGroups: [""]
           resources: ["pods", "services", "configmaps"]
@@ -104,3 +108,39 @@ tests:
             - apiGroups: ["extensions", "apps"]
               resources: ["deployments"]
               verbs: ["get"]
+
+  - it: limits role bindings to watched namespaces
+    set:
+      rbac.create: true
+      serviceAccount.create: true
+      serviceAccount.enabled: true
+      logstash.kubernetes.enabled: true
+      logstash.kubernetes.namespaces: [logging, staging]
+    asserts:
+      - hasDocuments:
+          count: 3
+      - equal:
+          path: kind
+          value: RoleBinding
+        documentIndex: 1
+      - equal:
+          path: metadata.namespace
+          value: logging
+        documentIndex: 1
+      - equal:
+          path: kind
+          value: RoleBinding
+        documentIndex: 2
+      - equal:
+          path: metadata.namespace
+          value: staging
+        documentIndex: 2
+
+  - it: does not bind roles without an enabled service account
+    set:
+      rbac.create: true
+      serviceAccount.create: true
+      serviceAccount.enabled: false
+    asserts:
+      - hasDocuments:
+          count: 0

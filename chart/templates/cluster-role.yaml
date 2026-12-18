@@ -1,27 +1,37 @@
-{{- if and .Values.rbac.create .Values.serviceAccount.create }}
+{{- if and .Values.rbac.create .Values.serviceAccount.create .Values.serviceAccount.enabled }}
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: {{ include "logstash-exporter.fullname" . }}
   labels:
-    {{- include "logstash-exporter.labels" . | nindent 4 }}
+    {{- include "logstash-exporter.labels" $ | nindent 4 }}
 rules:
 {{- with .Values.rbac.rules }}
 {{ toYaml . | indent 2 }}
 {{- end }}
+{{- $namespaces := .Values.logstash.kubernetes.namespaces }}
+{{- if .Values.customConfig.enabled }}
+  {{- $namespaces = ((fromYaml .Values.customConfig.config).kubernetes).namespaces }}
+{{- end }}
+{{- if has "" ($namespaces | default list) }}{{ fail "use an empty list to watch all namespaces" }}{{ end }}
+{{- range $ns := ($namespaces | default (list "") | uniq) }}
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRoleBinding
+kind: {{ ternary "RoleBinding" "ClusterRoleBinding" (ne $ns "") }}
 metadata:
-  name: {{ include "logstash-exporter.fullname" . }}
+  {{- if $ns }}
+  namespace: {{ $ns | quote }}
+  {{- end }}
+  name: {{ include "logstash-exporter.fullname" $ }}
   labels:
-    {{- include "logstash-exporter.labels" . | nindent 4 }}
+    {{- include "logstash-exporter.labels" $ | nindent 4 }}
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: {{ include "logstash-exporter.fullname" . }}
+  name: {{ include "logstash-exporter.fullname" $ }}
 subjects:
 - kind: ServiceAccount
-  name: {{ include "logstash-exporter.serviceAccountName" . }}
-  namespace: {{ .Release.Namespace }}
+  name: {{ include "logstash-exporter.serviceAccountName" $ }}
+  namespace: {{ $.Release.Namespace }}
+{{- end }}
 {{- end }}

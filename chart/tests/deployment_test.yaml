@@ -53,8 +53,12 @@ tests:
           path: spec.template.spec.serviceAccountName
       - notExists:
           path: spec.template.spec.imagePullSecrets
-      - notExists:
+      - equal:
           path: spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
 
   - it: should configure the exporter container with default settings
     template: deployment.yaml
@@ -91,10 +95,22 @@ tests:
             failureThreshold: 3
       - notExists:
           path: spec.template.spec.containers[0].readinessProbe
-      - notExists:
+      - equal:
           path: spec.template.spec.containers[0].resources
-      - notExists:
+          value:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+      - equal:
           path: spec.template.spec.containers[0].securityContext
+          value:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
 
   - it: should mount the config map as the exporter config file
     template: deployment.yaml
@@ -233,16 +249,17 @@ tests:
             - name: registry-credentials
             - name: other-credentials
 
-  - it: should mount the service account token by default
+  - it: should omit the exporter token by default
     template: deployment.yaml
     asserts:
       - equal:
           path: spec.template.spec.automountServiceAccountToken
-          value: true
+          value: false
 
   - it: should not mount the service account token when disabled
     template: deployment.yaml
     set:
+      logstash.kubernetes.enabled: true
       serviceAccount.automountServiceAccountToken: false
     asserts:
       - equal:
@@ -358,11 +375,15 @@ tests:
           value:
             runAsNonRoot: true
             fsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
       - equal:
           path: spec.template.spec.containers[0].securityContext
           value:
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
 
   - it: should apply the shared security context to both pod and container
     template: deployment.yaml
@@ -373,10 +394,17 @@ tests:
       - equal:
           path: spec.template.spec.securityContext
           value:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
             runAsUser: 65534
       - equal:
           path: spec.template.spec.containers[0].securityContext
           value:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
             runAsUser: 65534
 
   - it: should add environment variables
@@ -500,3 +528,12 @@ tests:
             - name: logstash-ca
               secret:
                 secretName: logstash-ca
+
+  - it: mounts the controller token by default
+    template: deployment.yaml
+    set:
+      logstash.kubernetes.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: true

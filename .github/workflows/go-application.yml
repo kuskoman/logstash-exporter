@@ -574,7 +574,7 @@ jobs:
           kind load docker-image "$CONTROLLER_IMAGE" "$MOCK_IMAGE" --name "$CLUSTER_NAME"
 
       # One controller watches all namespaces with service discovery, the
-      # other only the e2e-scoped namespace, which the tests create
+      # other only the e2e-scoped namespace, created before its RoleBinding
       - name: Install the controllers
         run: |
           common=(
@@ -589,6 +589,7 @@ jobs:
           )
           helm install e2e-all ./chart "${common[@]}" \
             --set logstash.kubernetes.resources.services.enabled=true
+          kubectl create namespace e2e-scoped
           helm install e2e-scoped ./chart "${common[@]}" \
             --set "logstash.kubernetes.namespaces={e2e-scoped}"
 

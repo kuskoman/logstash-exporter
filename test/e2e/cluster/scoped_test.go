@@ -14,7 +14,7 @@ func TestNamespaceScopedController(t *testing.T) {
 
 	client, cfg := setup(t)
 	scoped := cfg.scopedNamespace
-	createNamedNamespace(t, scoped)
+	createMockConfig(t, scoped)
 	other := newNamespace(t, "unscoped")
 
 	deployMockLogstash(t, scoped, "logstash", 1, podIPAnnotations())

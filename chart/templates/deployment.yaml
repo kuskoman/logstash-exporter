@@ -48,7 +48,7 @@ spec:
       {{- if .Values.serviceAccount.enabled }}
       serviceAccountName: {{ include "logstash-exporter.serviceAccountName" . }}
       {{- end }}
-      automountServiceAccountToken: {{ .Values.serviceAccount.automountServiceAccountToken }}
+      automountServiceAccountToken: {{ and .Values.logstash.kubernetes.enabled .Values.serviceAccount.automountServiceAccountToken }}
 
       {{- if .Values.deployment.priorityClassName }}
       priorityClassName: {{ .Values.deployment.priorityClassName }}
@@ -71,15 +71,9 @@ spec:
       {{- toYaml .Values.deployment.nodeSelector | nindent 8 }}
       {{- end }}
 
-      {{- if or .Values.deployment.securityContext .Values.deployment.podSecurityContext }}
+      {{- $pod := dict "runAsNonRoot" true "seccompProfile" (dict "type" "RuntimeDefault") }}
       securityContext:
-        {{- if .Values.deployment.securityContext }}
-        {{- toYaml .Values.deployment.securityContext | nindent 8 }}
-        {{- end }}
-        {{- if .Values.deployment.podSecurityContext }}
-        {{- toYaml .Values.deployment.podSecurityContext | nindent 8 }}
-        {{- end }}
-      {{- end }}
+        {{- mergeOverwrite $pod .Values.deployment.securityContext .Values.deployment.podSecurityContext | toYaml | nindent 8 }}
 
       {{- if .Values.deployment.dnsConfig }}
       dnsConfig:
@@ -107,10 +101,9 @@ spec:
         {{- end }}
         imagePullPolicy: {{ .Values.image.pullPolicy }}
 
-        {{- if .Values.deployment.resources }}
         resources:
-          {{- toYaml .Values.deployment.resources | nindent 10 }}
-        {{- end }}
+          {{- $defaults := dict "requests" (dict "cpu" "50m" "memory" "64Mi") "limits" (dict "cpu" "1" "memory" "512Mi") }}
+          {{- toYaml (.Values.deployment.resources | default $defaults) | nindent 10 }}
 
         {{- if .Values.deployment.livenessProbe }}
         livenessProbe:
@@ -122,15 +115,9 @@ spec:
           {{- toYaml .Values.deployment.readinessProbe | nindent 10 }}
         {{- end }}
 
-        {{- if or .Values.deployment.securityContext .Values.deployment.containerSecurityContext }}
+        {{- $container := dict "readOnlyRootFilesystem" true "allowPrivilegeEscalation" false "capabilities" (dict "drop" (list "ALL")) }}
         securityContext:
-          {{- if .Values.deployment.securityContext }}
-          {{- toYaml .Values.deployment.securityContext | nindent 10 }}
-          {{- end }}
-          {{- if .Values.deployment.containerSecurityContext }}
-          {{- toYaml .Values.deployment.containerSecurityContext | nindent 10 }}
-          {{- end }}
-        {{- end }}
+          {{- mergeOverwrite $container .Values.deployment.securityContext .Values.deployment.containerSecurityContext | toYaml | nindent 10 }}
         ports:
         - name: http
           containerPort: {{ required "service.port is required" .Values.service.port }}
