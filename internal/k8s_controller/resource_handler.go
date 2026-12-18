@@ -4,8 +4,11 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/netip"
 	"net/url"
 	"reflect"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -266,22 +269,53 @@ func (h *PodResourceHandler) podInstance(pod *corev1.Pod) (string, *config.Logst
 		return "", nil
 	}
 
-	// Replace $(pod_ip) template variable with the actual pod IP
-	if pod.Status.PodIP != "" && instance.Host != "" {
-		// Replace $(pod_ip) in the URL string
-		replacedURL := strings.ReplaceAll(instance.Host, "$(pod_ip)", pod.Status.PodIP)
+	if pod.Spec.HostNetwork || !pinTarget(instance, pod.Status.PodIP, nil) {
+		return "", nil
+	}
+	return resourceName, instance
+}
 
-		// Validate the URL after replacement
-		if _, err := url.Parse(replacedURL); err == nil {
-			instance.Host = replacedURL
-		} else {
-			slog.Warn("failed to parse URL after pod_ip replacement",
-				"instance", instanceName)
-			return "", nil
+// pinTarget constructs a fresh authority from Kubernetes data. Never resolve
+// annotation-supplied DNS names, including for services.
+func pinTarget(instance *config.LogstashInstance, ip string, svc *corev1.Service) bool {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil || addr.Zone() != "" || addr.IsUnspecified() || addr.IsMulticast() || addr.IsLinkLocalUnicast() {
+		return false
+	}
+	u, err := url.Parse(instance.Host)
+	if err != nil || (u.Path != "" && u.Path != "/") {
+		return false
+	}
+	port, err := strconv.ParseUint(u.Port(), 10, 16)
+	if err != nil || port == 0 {
+		return false
+	}
+	host := u.Hostname()
+	if svc == nil {
+		if host != "$(pod_ip)" && host != ip {
+			return false
+		}
+	} else {
+		name := svc.Name + "." + svc.Namespace
+		if host != ip && host != svc.Name && host != name && host != name+".svc" && host != name+".svc.cluster.local" {
+			return false
+		}
+		allowed := false
+		for _, p := range svc.Spec.Ports {
+			if int64(p.Port) == int64(port) && (p.Protocol == "" || p.Protocol == corev1.ProtocolTCP) {
+				allowed = true
+				break
+			}
+		}
+		if !allowed {
+			return false
+		}
+		if instance.TLSConfig != nil {
+			instance.TLSConfig.ServerName = host
 		}
 	}
-
-	return resourceName, instance
+	instance.Host = u.Scheme + "://" + net.JoinHostPort(addr.String(), u.Port())
+	return true
 }
 
 // removePod removes a pod from monitoring
@@ -434,7 +468,11 @@ func (h *ServiceResourceHandler) onServiceDelete(obj interface{}) {
 // nil if the service is not annotated
 func (h *ServiceResourceHandler) serviceInstance(service *corev1.Service) (string, *config.LogstashInstance) {
 	instanceName := fmt.Sprintf("%s/%s", service.Namespace, service.Name)
-	return h.extractLogstashInfo(service.Annotations, instanceName)
+	_, instance := h.extractLogstashInfo(service.Annotations, instanceName)
+	if instance == nil || service.Spec.Type == corev1.ServiceTypeExternalName || len(service.Spec.Selector) == 0 || !pinTarget(instance, service.Spec.ClusterIP, service) {
+		return "", nil
+	}
+	return instanceName, instance
 }
 
 // processService adds a service to monitoring if it should be scraped

@@ -85,9 +85,12 @@ To use this mode:
    ```yaml
    kind: Service
    metadata:
+     name: logstash
      annotations:
-       logstash-exporter.io/url: "http://logstash-headless:9600"
+       logstash-exporter.io/url: "http://logstash:9600"
    spec:
+     ports:
+       - port: 9600
      selector:
        app: logstash
    ```

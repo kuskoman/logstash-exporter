@@ -13,3 +13,5 @@
 - **SEC-05** Use /version for public liveness. Configure probe credentials for /healthcheck when Basic Auth is enabled. Checks share one deadline, run at most eight requests concurrently and cache results for one second.
 
 - **SEC-06** Each response is limited to 16 MiB after decompression. Up to four scrapes may run concurrently, each with eight targets per collector. Excess scrapes receive HTTP 503.
+
+- **SEC-01** Use HTTP(S) root URLs with explicit ports. Pods must target their own IP and cannot use host networking. Services need a selector, a ClusterIP and a declared TCP port. Service labels now use the ClusterIP. Scope namespaces and apply egress policy as defense in depth.

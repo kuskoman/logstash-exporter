@@ -1,7 +1,11 @@
 package controller
 
 import (
+	"net/url"
+	"strconv"
 	"testing"
+
+	corev1 "k8s.io/api/core/v1"
 
 	"github.com/kuskoman/logstash-exporter/test/e2e/harness"
 )
@@ -14,9 +18,17 @@ func TestDiscoversServices(t *testing.T) {
 	exporter := harness.StartController(t, api, harness.Kubernetes{Pods: new(false), Services: new(true)}, nil)
 	api.WaitForWatch(t, harness.ServicesResource, "")
 
-	// The service URL is used as it is, there is no pod IP to substitute
+	target, err := url.Parse(logstash.URL())
+	if err != nil {
+		t.Fatal(err)
+	}
+	port, err := strconv.ParseInt(target.Port(), 10, 32)
+	if err != nil {
+		t.Fatal(err)
+	}
 	service := harness.LogstashService("logstash", "logstash-api", map[string]string{harness.URLAnnotation: logstash.URL()})
 
+	service.Spec = corev1.ServiceSpec{ClusterIP: target.Hostname(), Selector: map[string]string{"app": "logstash"}, Ports: []corev1.ServicePort{{Port: int32(port)}}}
 	t.Run("discovers_an_annotated_service", func(t *testing.T) {
 		api.ApplyService(service)
 		api.ApplyService(harness.LogstashService("logstash", "not-annotated", nil))

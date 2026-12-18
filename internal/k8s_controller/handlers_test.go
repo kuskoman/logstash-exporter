@@ -99,7 +99,7 @@ func newPod(namespace, name string, phase corev1.PodPhase, ip string, annotation
 }
 
 func newService(namespace, name string, annotations map[string]string) *corev1.Service {
-	return &corev1.Service{ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name, Annotations: annotations}}
+	return &corev1.Service{Spec: corev1.ServiceSpec{ClusterIP: "10.1.1.1", Selector: map[string]string{"app": "logstash"}, Ports: []corev1.ServicePort{{Port: 9600}}}, ObjectMeta: metav1.ObjectMeta{Namespace: namespace, Name: name, Annotations: annotations}}
 }
 
 func newTestPodHandler(manager InstanceManager) *PodResourceHandler {
@@ -259,7 +259,7 @@ func TestPodResourceHandler_Events(t *testing.T) {
 func TestServiceResourceHandler_Events(t *testing.T) {
 	t.Parallel()
 
-	serviceURL := map[string]string{urlAnnotation: "http://logstash-headless.logging:9600"}
+	serviceURL := map[string]string{urlAnnotation: "http://logstash.logging:9600"}
 
 	t.Run("adds_an_annotated_service", func(t *testing.T) {
 		t.Parallel()
@@ -267,7 +267,7 @@ func TestServiceResourceHandler_Events(t *testing.T) {
 		manager := newFakeInstanceManager()
 		newTestServiceHandler(manager).onServiceAdd(newService("logging", "logstash", serviceURL))
 
-		assertHosts(t, manager, map[string]string{"logging/logstash": "http://logstash-headless.logging:9600"})
+		assertHosts(t, manager, map[string]string{"logging/logstash": "http://10.1.1.1:9600"})
 	})
 
 	t.Run("ignores_services_without_the_url_annotation", func(t *testing.T) {
@@ -383,7 +383,7 @@ func TestServiceResourceHandler_Start(t *testing.T) {
 	kubeConfig := config.DefaultKubernetesConfig()
 	kubeConfig.Resources.Services.Enabled = true
 	client := fake.NewClientset(newService("logging", "logstash",
-		map[string]string{urlAnnotation: "http://logstash-headless.logging:9600"}))
+		map[string]string{urlAnnotation: "http://logstash.logging:9600"}))
 	manager := newFakeInstanceManager()
 	handler := NewServiceResourceHandler(client, manager, kubeConfig)
 	if err := handler.Start(context.Background(), []string{metav1.NamespaceAll}); err != nil {
@@ -391,5 +391,25 @@ func TestServiceResourceHandler_Start(t *testing.T) {
 	}
 	defer handler.Stop()
 
-	waitForHosts(t, manager, map[string]string{"logging/logstash": "http://logstash-headless.logging:9600"})
+	waitForHosts(t, manager, map[string]string{"logging/logstash": "http://10.1.1.1:9600"})
+}
+
+func TestDiscoveryBindsDestination(t *testing.T) {
+	t.Parallel()
+	other := map[string]string{urlAnnotation: "http://other.example:9600"}
+	ph := newTestPodHandler(newFakeInstanceManager())
+	pod := newPod("logging", "logstash", corev1.PodRunning, "10.0.0.5", other)
+	if _, instance := ph.podInstance(pod); instance != nil {
+		t.Error("allowed unrelated pod target")
+	}
+	pod.Annotations = podURL
+	pod.Spec.HostNetwork = true
+	if _, instance := ph.podInstance(pod); instance != nil {
+		t.Error("allowed host network")
+	}
+	sh := newTestServiceHandler(newFakeInstanceManager())
+	svc := newService("logging", "logstash", other)
+	if _, instance := sh.serviceInstance(svc); instance != nil {
+		t.Error("allowed unrelated service target")
+	}
 }
