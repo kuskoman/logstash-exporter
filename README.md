@@ -117,11 +117,15 @@ The binary can be run without additional arguments, as the configuration is load
 
 Each binary should contain a SHA256 checksum file, which can be used to verify the integrity of the binary.
 
-    VERSION="test-tag" \
-    OS="linux" \
+    VERSION="test-tag"
+    OS="linux"
     wget "https://github.com/kuskoman/logstash-exporter/releases/download/${VERSION}/logstash-exporter-${OS}" && \
     wget "https://github.com/kuskoman/logstash-exporter/releases/download/${VERSION}/logstash-exporter-${OS}.sha256" && \
     sha256sum -c logstash-exporter-${OS}.sha256
+
+In this example, set `VERSION` to the full release tag (e.g., `v2.1.0`).
+For Linux, set `OS` to `linux` for x86-64, `linux-arm` for 32-bit ARMv7, or `linux-arm64` for ARM64 (`aarch64`).
+Use `linux-arm64` only if the selected release lists `logstash-exporter-linux-arm64`.
 
 It is recommended to use the binary executable in combination with the [systemd](https://systemd.io/) service.
 The application should not require any of root privileges, so it is recommended to run it as a non-root user.
