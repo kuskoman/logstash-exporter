@@ -59,6 +59,7 @@ in `harness/`.
 | ---- | ------ |
 | `public_interface_test.go` | Snapshot of the public interface: flags of both binaries, configuration keys, endpoints, metric names, types and labels |
 | `documentation_test.go` | `README.md`, `config.example.yml` and `scripts/snapshots/metric_names.txt` match the binary |
+| `migration_test.go` | HTTP timeout migration from v1 using the v2 configuration loader |
 
 A diff in the public interface snapshot is a change users will notice: mention it in the release
 notes. Within a major version, only add to it.
