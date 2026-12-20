@@ -117,8 +117,8 @@ The binary can be run without additional arguments, as the configuration is load
 
 Each binary should contain a SHA256 checksum file, which can be used to verify the integrity of the binary.
 
-    VERSION="test-tag"
-    OS="linux"
+    VERSION="test-tag" && \
+    OS="linux" && \
     wget "https://github.com/kuskoman/logstash-exporter/releases/download/${VERSION}/logstash-exporter-${OS}" && \
     wget "https://github.com/kuskoman/logstash-exporter/releases/download/${VERSION}/logstash-exporter-${OS}.sha256" && \
     sha256sum -c logstash-exporter-${OS}.sha256
