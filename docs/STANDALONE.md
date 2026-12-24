@@ -49,7 +49,7 @@ sudo tee /etc/logstash-exporter/config.yml > /dev/null << 'EOF'
 logstash:
   instances:
     - url: "http://localhost:9600"  # Replace with your Logstash URL
-  timeout: 5s
+  http_timeout: 5s
 server:
   host: "0.0.0.0"  # Listen on all interfaces
   port: 9198       # Default port
@@ -181,7 +181,7 @@ logstash:
       name: "logstash1"  # Optional custom name
     - url: "http://logstash2:9600"
       name: "logstash2"
-  timeout: 5s
+  http_timeout: 5s
 ```
 
 ### Custom Ports

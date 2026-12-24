@@ -113,7 +113,7 @@ The application supports the following flags:
 
 The binary executable can be downloaded from the [releases page](https://github.com/kuskoman/logstash-exporter/releases).
 Linux binary is available under `https://github.com/kuskoman/logstash-exporter/releases/download/v${VERSION}/logstash-exporter-linux`.
-The binary can be run without additional arguments, as the configuration is loaded from the `.env` file and environment variables.
+The binary reads `config.yml` in the current directory by default. To use a different file, set `EXPORTER_CONFIG_LOCATION` or pass `-config`.
 
 Each binary should contain a SHA256 checksum file, which can be used to verify the integrity of the binary.
 
@@ -278,16 +278,17 @@ The exporter binary now refuses `kubernetes.enabled: true`: only the controller 
 2. Run Migration Script: Execute ./scripts/migrate_v1_to_v2.sh [path/to/.env]. If your .env is in the default location,
     simply run ./scripts/migrate_v1_to_v2.sh.
     You can use it via make: `make migrate-v1-to-v2`.
-3. Save New Configuration: Redirect output to new_config.yaml using ./scripts/migrate_v1_to_v2.sh.sh > config.yaml.
-4. Set `EXPORTER_CONFIG_LOCATION`: Update this environment variable to the path of config.yaml (or leave the default).
+3. Save New Configuration: Run `./scripts/migrate_v1_to_v2.sh > config.yml`. If your .env file is elsewhere,
+    use `./scripts/migrate_v1_to_v2.sh path/to/.env > config.yml`.
+4. If you save the file somewhere else, set `EXPORTER_CONFIG_LOCATION` to its path.
 5. Test Application: Ensure the application runs correctly with the new configuration.
 
 #### Without Migration Script
 
 1. Backup Configuration: Keep a record of your current environment variables.
-2. Create YAML File: Manually create a config.yaml file following the new format.
-3. Transfer Settings: Copy values from your .env file or noted environment variables into the corresponding sections in new_config.yaml.
-4. Set EXPORTER_CONFIG_LOCATION: Point this environment variable to new_config.yaml.
+2. Create YAML File: Manually create a `config.yml` file following the new format.
+3. Transfer Settings: Copy values from your .env file or noted environment variables into the corresponding sections in `config.yml`.
+4. If you save the file somewhere else, set `EXPORTER_CONFIG_LOCATION` to its path.
 5. Test Application: Check if the application functions properly with the new configuration.
 
 ## Building
